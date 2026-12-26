@@ -3,7 +3,7 @@ FROM debian:trixie-slim
 # LLVM 23 comes from apt.llvm.org: Debian trixie stops earlier and silkeh/clang has no 23 image.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl gnupg && \
-    curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /etc/apt/keyrings/apt.llvm.org.asc && \
+    curl --proto '=https' --tlsv1.2 -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /etc/apt/keyrings/apt.llvm.org.asc && \
     gpg --show-keys --with-colons /etc/apt/keyrings/apt.llvm.org.asc | grep -q 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421 && \
     echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.asc] https://apt.llvm.org/trixie/ llvm-toolchain-trixie-23 main" \
         > /etc/apt/sources.list.d/llvm-23.list && \
@@ -25,4 +25,7 @@ RUN apt-get update && \
         libunistring-dev \
         ccache \
     && for tool in clang clang++ clang-scan-deps; do ln -s "/usr/bin/$tool-23" "/usr/local/bin/$tool"; done \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 builder
+
+USER builder
