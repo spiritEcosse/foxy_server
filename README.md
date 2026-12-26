@@ -6,7 +6,7 @@ C++23 REST API server built with [Drogon](https://github.com/drogonframework/dro
 
 Deployments are fully automated via GitHub Actions. On every push to `main` or `dev`, after the build workflow succeeds:
 
-1. The Docker image is built and pushed to GHCR (`ghcr.io/spiritecosse/foxy_server:<branch>`)
+1. The Docker image is built and pushed to GHCR (`ghcr.io/shevchenkcoigor/foxy_server:<branch>`)
 2. The deploy workflow connects to the production server via Docker context SSH
 3. Pulls the new image and restarts the corresponding service
 
