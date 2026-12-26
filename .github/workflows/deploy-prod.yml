@@ -16,18 +16,22 @@ on:
 
 jobs:
   build:
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: read
     uses: ./.github/workflows/build.yml
-    secrets:
-      CR_PAT: ${{ secrets.CR_PAT }}
 
   deploy:
     needs: build
+    permissions:
+      contents: read
+      packages: read
     uses: ./.github/workflows/_deploy.yml
     with:
       tag: main
       env_name: prod
     secrets:
-      CR_PAT: ${{ secrets.CR_PAT }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
       DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}

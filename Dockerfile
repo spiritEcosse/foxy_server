@@ -1,5 +1,5 @@
 ARG BRANCH_NAME=dev
-FROM ghcr.io/spiritecosse/foxy_server_build:${BRANCH_NAME} AS builder
+FROM ghcr.io/shevchenkcoigor/foxy_server_build:${BRANCH_NAME} AS builder
 
 COPY . /src
 WORKDIR /src

@@ -22,7 +22,7 @@ services:
       retries: 5
 
   migrate:
-    image: ghcr.io/spiritecosse/foxy_server:${TAG}
+    image: ghcr.io/shevchenkcoigor/foxy_server:${TAG}
     restart: "no"
     depends_on:
       postgres:
@@ -35,7 +35,7 @@ services:
       - backend
 
   foxy:
-    image: ghcr.io/spiritecosse/foxy_server:${TAG}
+    image: ghcr.io/shevchenkcoigor/foxy_server:${TAG}
     container_name: foxy-${PROFILE}
     restart: always
     depends_on:
