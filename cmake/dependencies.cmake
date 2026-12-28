@@ -1,7 +1,6 @@
 # jsoncpp — must come before drogon (built from source for libc++ ABI compatibility)
 CPMAddPackage(
     NAME jsoncpp
-    VERSION 1.9.6
     GITHUB_REPOSITORY open-source-parsers/jsoncpp
     GIT_TAG 1.9.6
     OPTIONS
@@ -25,7 +24,6 @@ endforeach()
 # drogon
 CPMAddPackage(
     NAME drogon
-    VERSION 1.9.14
     GITHUB_REPOSITORY drogonframework/drogon
     GIT_TAG v1.9.14
     OPTIONS "BUILD_TESTING OFF"
@@ -48,10 +46,10 @@ set(CPR_CURL_USE_LIBPSL OFF CACHE BOOL "Disable libpsl in bundled curl" FORCE)
 # br/zstd encodings on outbound API calls, so disable to keep the dep surface minimal.
 set(CURL_BROTLI OFF CACHE BOOL "Disable Brotli in bundled curl" FORCE)
 set(CURL_ZSTD OFF CACHE BOOL "Disable Zstd in bundled curl" FORCE)
-CPMAddPackage(NAME cpr VERSION 1.14.2 GITHUB_REPOSITORY libcpr/cpr GIT_TAG 1.14.2)
+CPMAddPackage(NAME cpr GITHUB_REPOSITORY libcpr/cpr GIT_TAG 1.14.2)
 
 # fmt
-CPMAddPackage(NAME fmt VERSION 12.1.0 GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.1.0)
+CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.1.0)
 
 # zlib
 find_library(ZLIB_LIBRARY NAMES z)

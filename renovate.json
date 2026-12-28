@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["custom.regex", "dockerfile", "docker-compose", "github-actions"],
+  "extends": [":dependencyDashboard"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "cpmaddpackage pinned to a release tag, with or without the v prefix",
+      "managerFilePatterns": ["/(^|/)CMakeLists\\.txt$/", "/\\.cmake$/"],
+      "matchStrings": ["GITHUB_REPOSITORY\\s+(?<depName>\\S+)\\s+GIT_TAG\\s+(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
+      "description": "cpmaddpackage pinned to a commit of main",
+      "managerFilePatterns": ["/(^|/)CMakeLists\\.txt$/", "/\\.cmake$/"],
+      "matchStrings": ["GITHUB_REPOSITORY\\s+(?<depName>\\S+)\\s+GIT_TAG\\s+(?<currentDigest>[a-f0-9]{40})"],
+      "datasourceTemplate": "git-refs",
+      "packageNameTemplate": "https://github.com/{{{depName}}}",
+      "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
+      "description": "CPM.cmake itself",
+      "managerFilePatterns": ["/^cmake/cpm\\.cmake$/"],
+      "matchStrings": ["set\\(CPM_DOWNLOAD_VERSION (?<currentValue>\\d+\\.\\d+\\.\\d+)\\)"],
+      "depNameTemplate": "cpm-cmake/CPM.cmake",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "debian:<codename>-slim is a rolling tag: pin it by digest to get base image updates. A new codename is a manual change, the LLVM apt source in Dockerfile.build names it",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["debian"],
+      "versioning": "docker",
+      "pinDigests": true
+    },
+    {
+      "description": "A new PostgreSQL major needs the data volume migrated by hand",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
