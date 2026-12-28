@@ -1,1 +1,1 @@
-CPMAddPackage(NAME cmake-scripts GITHUB_REPOSITORY StableCoder/cmake-scripts GIT_TAG b9add21937b744ead790bf381e760b3624a95ad4)
+CPMAddPackage(NAME cmake-scripts GITHUB_REPOSITORY StableCoder/cmake-scripts GIT_TAG c012a75c255e57523c9e2faacd86356439318542)
