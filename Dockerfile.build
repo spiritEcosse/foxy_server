@@ -1,15 +1,47 @@
-FROM silkeh/clang:21
+FROM debian:trixie-slim
 
+# LLVM 23 comes from apt.llvm.org: Debian trixie stops earlier and silkeh/clang has no 23 image.
 RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates curl gnupg && \
+    curl --proto '=https' --tlsv1.2 -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /etc/apt/keyrings/apt.llvm.org.asc && \
+    gpg --show-keys --with-colons /etc/apt/keyrings/apt.llvm.org.asc | grep -q 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421 && \
+    echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.asc] https://apt.llvm.org/trixie/ llvm-toolchain-trixie-23 main" \
+        > /etc/apt/sources.list.d/llvm-23.list && \
+    apt-get update && \
     apt-get install -y --no-install-recommends \
+        clang-23 \
+        clang-tools-23 \
+        libc++-23-dev \
+        libc++abi-23-dev \
         cmake \
         git \
         libpq-dev \
         libssl-dev \
+        make \
         ninja-build \
         pkg-config \
         zlib1g-dev \
         uuid-dev \
         libunistring-dev \
         ccache \
-    && rm -rf /var/lib/apt/lists/*
+        libclang-rt-23-dev \
+        llvm-23 \
+        postgresql-client \
+    && for tool in clang clang++ clang-scan-deps; do ln -s "/usr/bin/$tool-23" "/usr/local/bin/$tool"; done \
+    && ln -s /usr/bin/llvm-symbolizer-23 /usr/local/bin/llvm-symbolizer \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 builder
+
+# atlas applies the migrations in tests. A pinned release, verified before it is installed.
+ARG ATLAS_VERSION=v1.4.0
+RUN case "$(dpkg --print-architecture)" in \
+        amd64) sum=cc1ee303923d27044316b0ecb7d506ffc564f52dd8f969c71646357dbad3837b ;; \
+        arm64) sum=1ca47384b3107f2fe6460be6b07216a6fbd1438b87625af6cdfe24cd8b34fd3b ;; \
+        *) echo "no atlas checksum for this architecture" >&2; exit 1 ;; \
+    esac \
+    && curl --proto '=https' --tlsv1.2 -fsSL -o /usr/local/bin/atlas \
+        "https://release.ariga.io/atlas/atlas-linux-$(dpkg --print-architecture)-${ATLAS_VERSION}" \
+    && echo "$sum  /usr/local/bin/atlas" | sha256sum -c - \
+    && chmod 755 /usr/local/bin/atlas
+
+USER builder

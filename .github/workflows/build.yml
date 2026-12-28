@@ -12,13 +12,16 @@ on:
       - main
   workflow_dispatch:
   workflow_call:
-    secrets:
-      CR_PAT:
-        required: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    permissions:
+      contents: read
+      packages: write
+      pull-requests: read   # paths-filter lists PR files
 
     steps:
       - name: Checkout repository
@@ -26,17 +29,25 @@ jobs:
         with:
           fetch-depth: 0          # Recommended for paths-filter
 
-      - name: Extract branch name
+      # A pull request tags images after its own branch, never after the branch it merges into.
+      - name: Choose the image tag
+        id: tag
         shell: bash
+        env:
+          REF_NAME: ${{ github.head_ref || github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "BRANCH_NAME=${{ github.base_ref }}" >> $GITHUB_ENV
-          else
-            echo "BRANCH_NAME=$(echo ${GITHUB_REF#refs/heads/} | sed 's/\//-/g')" >> $GITHUB_ENV
+          tag=${REF_NAME//\//-}
+          if [ -n "$PR_NUMBER" ] && { [ "$tag" = dev ] || [ "$tag" = main ]; }; then
+            tag="pr-${PR_NUMBER}"   # a dev -> main pull request must not publish :dev
           fi
+          echo "BRANCH_NAME=$tag" >> "$GITHUB_ENV"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Login to GitHub Container Registry
-        run: echo "${{ secrets.CR_PAT }}" | docker login ghcr.io -u spiritEcosse --password-stdin
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
 
       - name: Check if Dockerfile.build changed
         id: changed
@@ -50,7 +61,7 @@ jobs:
         id: pull_build_image
         if: steps.changed.outputs.dockerfile != 'true'
         run: |
-          if docker pull ghcr.io/spiritecosse/foxy_server_build:${BRANCH_NAME}; then
+          if docker pull ghcr.io/shevchenkcoigor/foxy_server_build:${BRANCH_NAME}; then
             echo "exists=true" >> $GITHUB_OUTPUT
           else
             echo "exists=false" >> $GITHUB_OUTPUT
@@ -61,15 +72,68 @@ jobs:
         if: steps.changed.outputs.dockerfile == 'true' || steps.pull_build_image.outputs.exists != 'true'
         run: |
           docker build -f Dockerfile.build \
-                       -t ghcr.io/spiritecosse/foxy_server_build:${BRANCH_NAME} .
-          docker push ghcr.io/spiritecosse/foxy_server_build:${BRANCH_NAME}
+                       -t ghcr.io/shevchenkcoigor/foxy_server_build:${BRANCH_NAME} .
+          docker push ghcr.io/shevchenkcoigor/foxy_server_build:${BRANCH_NAME}
 
       - name: Build runtime image
         run: |
           docker build \
-            -t ghcr.io/spiritecosse/foxy_server:${BRANCH_NAME} \
+            -t ghcr.io/shevchenkcoigor/foxy_server:${BRANCH_NAME} \
             --build-arg BRANCH_NAME="${BRANCH_NAME}" \
             .
 
       - name: Push runtime image
-        run: docker push ghcr.io/spiritecosse/foxy_server:${BRANCH_NAME}
+        if: github.event_name != 'pull_request'
+        run: docker push ghcr.io/shevchenkcoigor/foxy_server:${BRANCH_NAME}
+
+  test:
+    name: ${{ matrix.preset }}
+    needs: build   # it publishes the build image the tests run in
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [ninja-debug, ninja-asan-ubsan, ninja-tsan]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Cache dependencies and compiler output
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: ${{ matrix.preset }}-${{ hashFiles('Dockerfile.build', 'cmake/**') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ matrix.preset }}-${{ hashFiles('Dockerfile.build', 'cmake/**') }}-
+            ${{ matrix.preset }}-
+
+      - name: Build and test
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.tag }}
+        run: ./scripts/ci-test.sh "${{ matrix.preset }}" "ghcr.io/shevchenkcoigor/foxy_server_build:${IMAGE_TAG}"
+
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every job to succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done

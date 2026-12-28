@@ -2,6 +2,7 @@
 
 #include "utils/BaseClass.h"
 #include "models/BaseField.h"
+#include "utils/db/StringUtils.h"
 
 #include <string>
 #include <optional>
@@ -177,7 +178,10 @@ namespace api::v1 {
                                        _comparisonField->getFullFieldName());
 
                 case STRING:
-                    return fmt::format("{} {} '{}'", _field->getFullFieldName(), operatorToString(_op), _value);
+                    return fmt::format("{} {} '{}'",
+                                       _field->getFullFieldName(),
+                                       operatorToString(_op),
+                                       addExtraQuotes(_value));
 
                 case RAW_SQL:
                     return fmt::format("{} {} {}", _field->getFullFieldName(), operatorToString(_op), _value);

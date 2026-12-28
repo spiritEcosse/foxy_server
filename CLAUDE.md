@@ -151,7 +151,7 @@ Custom query builder — not Drogon's built-in ORM:
 
 - **GitHub Issue work**: Create and link a feature branch using `gh issue develop <N> --name issue/<N>-<short-description> --base dev --checkout` — this creates the branch, links it to the issue in GitHub, and checks it out in one step.
 - **Create pull request**: After pushing a feature branch, ALWAYS create a PR with `gh pr create --base dev` including `Closes #<N>` in the body to auto-link and auto-close the issue on merge.
-- **After creating a PR**: Wait 30 seconds, then run `sonar list issues --project spiritEcosse_foxy_server --pull-request <N> --format table`. If there are **zero issues** on new code, check CI jobs with `gh pr checks <PR#> --watch`. Only merge after **both** SonarCloud gate AND all CI jobs (ninja-debug, ninja-asan-ubsan, ninja-tsan) pass (`gh pr merge --squash`). If ANY SonarCloud issues or CI failures, fix them all, push, and re-check until clean.
+- **After creating a PR**: Wait 30 seconds, then run `sonar list issues --project shevchenkcoigor_foxy_server --pull-request <N> --format table`. If there are **zero issues** on new code, check CI jobs with `gh pr checks <PR#> --watch`. Only merge after **both** SonarCloud gate AND all CI jobs (ninja-debug, ninja-asan-ubsan, ninja-tsan) pass (`gh pr merge --squash`). If ANY SonarCloud issues or CI failures, fix them all, push, and re-check until clean.
 - **Close issue after merge**: After merging a feature branch into `dev`, ALWAYS close the issue with `gh issue close <N>`. Do NOT wait to be asked.
 - **Switch to dev after merge**: After merging and closing the issue, ALWAYS run `git checkout dev && git pull` to return to the main branch.
 - **Ad-hoc fixes** (no GitHub Issue): `dev` and `main` are protected — direct pushes are blocked. Create a feature branch (e.g. `git checkout -b fix/<short-description>`), push it, and open a PR with `gh pr create --base dev`. All changes reach `dev`/`main` via PR.
@@ -176,13 +176,13 @@ Use the `sonar` CLI (`sonar`) to inspect code quality. Auth is stored in the OS 
 
 ```bash
 # List issues on dev branch
-sonar list issues --project spiritEcosse_foxy_server --branch dev --format table
+sonar list issues --project shevchenkcoigor_foxy_server --branch dev --format table
 
 # List issues on a PR (new code only)
-sonar list issues --project spiritEcosse_foxy_server --pull-request 42 --format table
+sonar list issues --project shevchenkcoigor_foxy_server --pull-request 42 --format table
 
 # Quality gate status
-sonar api get "/api/qualitygates/project_status?projectKey=spiritEcosse_foxy_server&branch=dev"
+sonar api get "/api/qualitygates/project_status?projectKey=shevchenkcoigor_foxy_server&branch=dev"
 ```
 
 ### Fix-and-verify workflow
@@ -201,7 +201,7 @@ cmake --build --preset ninja-release 2>&1 | tail -5
 git add <files> && git commit -m "fix: ..."
 git push origin dev
 sleep 180  # wait ~3 min for SonarCloud CI to finish
-sonar list issues --project spiritEcosse_foxy_server --branch dev --format table
+sonar list issues --project shevchenkcoigor_foxy_server --branch dev --format table
 ```
 
 ### Common fix patterns (from project history)

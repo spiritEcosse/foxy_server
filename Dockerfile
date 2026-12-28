@@ -1,12 +1,10 @@
 ARG BRANCH_NAME=dev
-FROM ghcr.io/spiritecosse/foxy_server_build:${BRANCH_NAME} AS builder
+FROM ghcr.io/shevchenkcoigor/foxy_server_build:${BRANCH_NAME} AS builder
 
-COPY . /src
+COPY --chown=1000:1000 . /src
 WORKDIR /src
 
-RUN --mount=type=cache,target=/root/.cache/CPM \
-    CPM_SOURCE_CACHE=/root/.cache/CPM \
-    cmake --preset ninja-prod && cmake --build --preset ninja-prod
+RUN cmake --preset ninja-prod && cmake --build --preset ninja-prod
 
 FROM debian:trixie-slim AS runtime
 

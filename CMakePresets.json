@@ -34,6 +34,32 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "ENABLE_TESTS": "ON" }
     },
     {
+      "name": "ninja-asan-ubsan",
+      "displayName": "Ninja ASan + UBSan",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build/asan-ubsan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ENABLE_TESTS": "ON",
+        "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -lc++abi -fsanitize=address,undefined"
+      }
+    },
+    {
+      "name": "ninja-tsan",
+      "displayName": "Ninja TSan",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build/tsan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ENABLE_TESTS": "ON",
+        "CMAKE_C_FLAGS": "-fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++ -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -lc++abi -fsanitize=thread"
+      }
+    },
+    {
       "name": "ninja-prod",
       "displayName": "Ninja Production",
       "description": "Optimised Release build — no tests",
@@ -45,7 +71,9 @@
   "buildPresets": [
     { "name": "ninja-debug",   "configurePreset": "ninja-debug",   "jobs": 12 },
     { "name": "ninja-release", "configurePreset": "ninja-release", "jobs": 12 },
-    { "name": "ninja-prod",    "configurePreset": "ninja-prod",    "jobs": 12 }
+    { "name": "ninja-prod",    "configurePreset": "ninja-prod",    "jobs": 12 },
+    { "name": "ninja-asan-ubsan", "configurePreset": "ninja-asan-ubsan", "jobs": 12 },
+    { "name": "ninja-tsan",    "configurePreset": "ninja-tsan",    "jobs": 12 }
   ],
   "testPresets": [
     {
@@ -58,6 +86,17 @@
       "name": "ninja-release",
       "inherits": "ninja-debug",
       "configurePreset": "ninja-release"
+    },
+    {
+      "name": "ninja-asan-ubsan",
+      "inherits": "ninja-debug",
+      "configurePreset": "ninja-asan-ubsan"
+    },
+    {
+      "name": "ninja-tsan",
+      "inherits": "ninja-debug",
+      "configurePreset": "ninja-tsan",
+      "environment": { "TSAN_OPTIONS": "suppressions=${sourceDir}/tests/tsan.supp" }
     }
   ]
 }

@@ -17,8 +17,6 @@ on:
         required: true
         type: string
     secrets:
-      CR_PAT:
-        required: true
       DEPLOY_SSH_KEY:
         required: true
       DEPLOY_SSH_KNOWN_HOSTS:
@@ -63,13 +61,16 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     environment: ${{ inputs.env_name }}
 
     steps:
       - name: Login to GitHub Container Registry
         env:
-          CR_PAT: ${{ secrets.CR_PAT }}
-        run: echo "${CR_PAT}" | docker login ghcr.io -u spiritEcosse --password-stdin
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -96,7 +97,7 @@ jobs:
       - name: Pull latest image
         env:
           TAG: ${{ inputs.tag }}
-        run: docker pull "ghcr.io/spiritecosse/foxy_server:${TAG}"
+        run: docker pull "ghcr.io/shevchenkcoigor/foxy_server:${TAG}"
 
       - name: Deploy
         env:

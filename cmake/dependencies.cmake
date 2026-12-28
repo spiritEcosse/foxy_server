@@ -12,18 +12,22 @@ CPMAddPackage(
 set(JSONCPP_INCLUDE_DIRS "${jsoncpp_SOURCE_DIR}/include" CACHE PATH "" FORCE)
 set(JSONCPP_LIBRARIES jsoncpp_static CACHE STRING "" FORCE)
 set(Jsoncpp_FOUND TRUE CACHE BOOL "" FORCE)
-if(NOT TARGET Jsoncpp_lib)
-    add_library(Jsoncpp_lib INTERFACE IMPORTED GLOBAL)
-    target_link_libraries(Jsoncpp_lib INTERFACE jsoncpp_static)
-    target_include_directories(Jsoncpp_lib INTERFACE "${jsoncpp_SOURCE_DIR}/include")
-endif()
+# Drogon links jsoncpp_lib when find_package(jsoncpp CONFIG) succeeds (CPM makes it
+# succeed), else Jsoncpp_lib. A static jsoncpp build defines neither.
+foreach(_t jsoncpp_lib Jsoncpp_lib)
+    if(NOT TARGET ${_t})
+        add_library(${_t} INTERFACE IMPORTED GLOBAL)
+        target_link_libraries(${_t} INTERFACE jsoncpp_static)
+        target_include_directories(${_t} INTERFACE "${jsoncpp_SOURCE_DIR}/include")
+    endif()
+endforeach()
 
 # drogon
 CPMAddPackage(
     NAME drogon
-    VERSION 1.9.12
+    VERSION 1.9.14
     GITHUB_REPOSITORY drogonframework/drogon
-    GIT_TAG v1.9.12
+    GIT_TAG v1.9.14
     OPTIONS "BUILD_TESTING OFF"
 )
 
@@ -34,6 +38,9 @@ foreach(_t trantor drogon)
         target_compile_options(${_t} PRIVATE -Wno-error=unused-result)
     endif()
 endforeach()
+
+# libc++ 23 dropped the transitive include that PostgreSQLResultImpl.cc relies on for atol.
+target_compile_options(drogon PRIVATE "SHELL:-include stdlib.h")
 
 # cpr — disable libpsl (cookie public-suffix validation); we only do bearer-token API calls
 set(CPR_CURL_USE_LIBPSL OFF CACHE BOOL "Disable libpsl in bundled curl" FORCE)
