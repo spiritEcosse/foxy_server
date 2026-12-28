@@ -24,8 +24,24 @@ RUN apt-get update && \
         uuid-dev \
         libunistring-dev \
         ccache \
+        libclang-rt-23-dev \
+        llvm-23 \
+        postgresql-client \
     && for tool in clang clang++ clang-scan-deps; do ln -s "/usr/bin/$tool-23" "/usr/local/bin/$tool"; done \
+    && ln -s /usr/bin/llvm-symbolizer-23 /usr/local/bin/llvm-symbolizer \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 builder
+
+# atlas applies the migrations in tests. A pinned release, verified before it is installed.
+ARG ATLAS_VERSION=v1.4.0
+RUN case "$(dpkg --print-architecture)" in \
+        amd64) sum=cc1ee303923d27044316b0ecb7d506ffc564f52dd8f969c71646357dbad3837b ;; \
+        arm64) sum=1ca47384b3107f2fe6460be6b07216a6fbd1438b87625af6cdfe24cd8b34fd3b ;; \
+        *) echo "no atlas checksum for this architecture" >&2; exit 1 ;; \
+    esac \
+    && curl --proto '=https' --tlsv1.2 -fsSL -o /usr/local/bin/atlas \
+        "https://release.ariga.io/atlas/atlas-linux-$(dpkg --print-architecture)-${ATLAS_VERSION}" \
+    && echo "$sum  /usr/local/bin/atlas" | sha256sum -c - \
+    && chmod 755 /usr/local/bin/atlas
 
 USER builder

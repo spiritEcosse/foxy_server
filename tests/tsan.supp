@@ -1,0 +1,3 @@
+# False positive: libc++ is not instrumented, so ThreadSanitizer does not see the reference count inside
+# libc++.so that orders future::get() in the test thread before ~promise() in the server thread.
+race:std::__1::promise<void>::~promise
