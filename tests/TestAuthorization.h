@@ -25,7 +25,18 @@ public:
         });
     }
 
+    void TearDown() override {
+        // Release the client on its own loop: destroying it here races with the connection teardown.
+        std::promise<void> released;
+        drogon::app().getLoop()->queueInLoop([this, &released]() {
+            client.reset();
+            released.set_value();
+        });
+        released.get_future().get();
+    }
+
     void SetUp() override {
+        client = drogon::HttpClient::newHttpClient("http://127.0.0.1:18080");
         std::promise<void> promise;
         drogon::app().getLoop()->queueInLoop([&promise]() {
             drogon::app().getFastDbClient("default")->execSqlAsync(
@@ -40,9 +51,7 @@ public:
         promise.get_future().get();
     }
 
-    static drogon::HttpStatusCode
-    send(const drogon::HttpMethod method, const std::string &path, const std::string &token) {
-        const auto client = drogon::HttpClient::newHttpClient("http://127.0.0.1:18080");
+    drogon::HttpStatusCode send(const drogon::HttpMethod method, const std::string &path, const std::string &token) {
         const auto req = drogon::HttpRequest::newHttpRequest();
         req->setMethod(method);
         req->setPath(path);
@@ -54,7 +63,7 @@ public:
     }
 
     // Every registered admin route, except the two that are called without a token.
-    static void forEachAdminRoute(const std::string &token, const drogon::HttpStatusCode expected) {
+    void forEachAdminRoute(const std::string &token, const drogon::HttpStatusCode expected) {
         const std::regex placeholder(R"(\{[^}]*\}|\(\[\^/\]\*\))");
         int checked = 0;
         for(const auto &[pattern, method, description]: drogon::app().getHandlersInfo()) {
@@ -67,6 +76,8 @@ public:
         }
         EXPECT_GT(checked, 40);
     }
+
+    drogon::HttpClientPtr client;
 };
 
 TEST_F(AuthorizationTest, AdminRoutesRejectMissingToken) {
