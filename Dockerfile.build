@@ -24,7 +24,12 @@ RUN apt-get update && \
         uuid-dev \
         libunistring-dev \
         ccache \
+        libclang-rt-23-dev \
+        llvm-23 \
+        postgresql-client \
     && for tool in clang clang++ clang-scan-deps; do ln -s "/usr/bin/$tool-23" "/usr/local/bin/$tool"; done \
+    && ln -s /usr/bin/llvm-symbolizer-23 /usr/local/bin/llvm-symbolizer \
+    && curl -sSf https://atlasgo.sh | sh -s -- --yes \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 1000 builder
 
