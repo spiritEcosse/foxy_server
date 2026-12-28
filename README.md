@@ -25,6 +25,7 @@ push to dev  → build → push image :dev  → deploy foxy-dev  (dev)
 | `DEPLOY_USER` | SSH user on the production server |
 | `FOXY_CLIENT` | Allowed CORS origin (client app) |
 | `FOXY_ADMIN` | Allowed CORS origin (admin app) |
+| `FOXY_GOOGLE_CLIENT_IDS` | Google OAuth client IDs whose tokens are accepted, comma-separated |
 | `APP_CLOUD_NAME` | Cloudinary cloud name |
 | `APP_BUCKET_HOST` | Storage bucket host |
 | `PINTEREST_API_HOST` | Pinterest API base URL |

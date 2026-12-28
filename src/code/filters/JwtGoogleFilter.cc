@@ -38,6 +38,9 @@ void JwtGoogleFilter::doFilter(const HttpRequestPtr &request, FilterCallback &&f
         }
 
         return fcb(res);
+    } else {
+        // AdminFilter and the handlers read the caller's identity from here.
+        request->attributes()->insert("email", (*tokenResult)["email"].asString());
     }
     return fccb();
 }

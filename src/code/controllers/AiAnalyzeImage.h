@@ -21,7 +21,8 @@ namespace api::v1 {
                    "admin",
                    drogon::Post,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_LIST_END
 
         void analyze(const drogon::HttpRequestPtr &req,

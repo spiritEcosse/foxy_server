@@ -16,23 +16,32 @@ namespace api::v1 {
                    "admin",
                    drogon::Get,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(Collection::getOneAdmin,
                    "admin/{1}",
                    drogon::Get,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(Collection::createItem, "admin", drogon::Post, drogon::Options, "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
+        METHOD_ADD(Collection::createItem,
+                   "admin",
+                   drogon::Post,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(Collection::updateItem,
                    "admin/{1}",
                    drogon::Put,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(Collection::deleteItem,
                    "admin/{1}",
                    drogon::Delete,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_LIST_END
 
         // Public lookup is slug-only: a numeric / non-slug id must 404, never resolve by id.
