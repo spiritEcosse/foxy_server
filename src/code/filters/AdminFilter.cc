@@ -1,5 +1,6 @@
 #include "filters/AdminFilter.h"
 #include "cors.h"
+#include "utils/jwt/JWT.h"
 
 using namespace drogon;
 using namespace api::v1::filters;
@@ -20,7 +21,7 @@ void AdminFilter::doFilter(const HttpRequestPtr &request, FilterCallback &&fcb, 
     };
 
     const auto email = request->attributes()->get<std::string>("email");
-    if(email.empty())
+    if(email.empty() || !api::utils::jwt::JWT::isAdminAudience(request->attributes()->get<std::string>("aud")))
         return reject(k403Forbidden, "Forbidden");
 
     drogon::app().getFastDbClient("default")->execSqlAsync(

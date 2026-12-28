@@ -44,6 +44,11 @@ void Auth::googleLoginAdmin(const drogon::HttpRequestPtr &request,
     if(!tokenResult) {
         return;
     }
+    if(!JWT::isAdminAudience((*tokenResult)["aud"].asString())) {
+        auto resp = drogon::HttpResponse::newHttpResponse();
+        resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
+        return (*callbackPtr)(resp);
+    }
     UserModel item(*tokenResult, true);
     if(!item.missingFields.empty()) {
         auto resp = drogon::HttpResponse::newHttpResponse();

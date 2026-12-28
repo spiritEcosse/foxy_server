@@ -12,8 +12,13 @@ class AuthorizationTest : public ::testing::Test {
 public:
     static void SetUpTestSuite() {
         api::utils::jwt::JWT::setTokenInfoFetcher([](const std::string &url) {
-            const bool admin = url.ends_with("=admin-token");
-            const auto *const audience = url.ends_with("=foreign-token") ? "someone-else" : "test-client";
+            // "storefront-token" belongs to an administrator, "shopper-token" to an ordinary user;
+            // both are issued to the storefront, the other tokens to the admin application.
+            const bool admin = url.ends_with("=admin-token") || url.ends_with("=storefront-token");
+            const bool storefront = url.ends_with("=storefront-token") || url.ends_with("=shopper-token");
+            const auto *const audience = url.ends_with("=foreign-token") ? "someone-else"
+                                         : storefront                    ? "test-client"
+                                                                         : "test-admin-client";
             const auto *const verified = url.ends_with("=unverified-token") ? "false" : "true";
             cpr::Response response;
             response.status_code = 200;
@@ -102,4 +107,25 @@ TEST_F(AuthorizationTest, AdminIsAllowed) {
 
 TEST_F(AuthorizationTest, UserRouteAcceptsNonAdmin) {
     EXPECT_EQ(send(drogon::Get, "/api/v1/address", "user-token"), drogon::k200OK);
+}
+
+TEST_F(AuthorizationTest, AdminRoutesRejectStorefrontTokenOfAdministrator) {
+    forEachAdminRoute("storefront-token", drogon::k403Forbidden);
+}
+
+TEST_F(AuthorizationTest, UserRouteAcceptsStorefrontToken) {
+    EXPECT_EQ(send(drogon::Get, "/api/v1/address", "shopper-token"), drogon::k200OK);
+}
+
+TEST_F(AuthorizationTest, AdminLoginRejectsStorefrontToken) {
+    const auto req = drogon::HttpRequest::newHttpJsonRequest([] {
+        Json::Value body;
+        body["credentials"] = "storefront-token";
+        return body;
+    }());
+    req->setMethod(drogon::Post);
+    req->setPath("/api/v1/auth/admin/google_login");
+    const auto [result, resp] = client->sendRequest(req, 10);
+    ASSERT_EQ(result, drogon::ReqResult::Ok);
+    EXPECT_EQ(resp->getStatusCode(), drogon::k403Forbidden);
 }
