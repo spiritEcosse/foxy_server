@@ -1,18 +1,47 @@
 #pragma once
 
 #include "drogon/HttpController.h"
-#include "BaseCRUD.h"
+#include "OwnedCRUD.h"
 #include "models/BasketItemModel.h"
 
 namespace api::v1 {
-    class BasketItem final : public drogon::HttpController<BasketItem>, public BaseCRUD<BasketItemModel, BasketItem> {
+    class BasketItem final : public drogon::HttpController<BasketItem>, public OwnedCRUD<BasketItemModel, BasketItem> {
     public:
+        static inline const Ownership ownership{.ownedIds = owned::basketItem,
+                                                .references = {{"basket_id", owned::basket}},
+                                                .listParameter = "owner_id"};
+
         METHOD_LIST_BEGIN
-        METHOD_ADD(BasketItem::getOne, "{1}", drogon::Get, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(BasketItem::updateItems, "items", drogon::Put, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(BasketItem::createItem, "", drogon::Post, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(BasketItem::getList, "", drogon::Get, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(BasketItem::deleteItem, "{1}", drogon::Delete, drogon::Options, "api::v1::filters::JwtGoogleFilter");
+        METHOD_ADD(BasketItem::getOwnOne,
+                   "{1}",
+                   drogon::Get,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(BasketItem::updateOwnItems,
+                   "items",
+                   drogon::Put,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(BasketItem::createOwnItem,
+                   "",
+                   drogon::Post,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(BasketItem::getOwnList,
+                   "",
+                   drogon::Get,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(BasketItem::deleteOwnItem,
+                   "{1}",
+                   drogon::Delete,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(BasketItem::getOne,
                    "admin/{1}",
                    drogon::Get,

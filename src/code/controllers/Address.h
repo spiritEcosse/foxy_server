@@ -1,16 +1,35 @@
 #pragma once
 
 #include "drogon/HttpController.h"
-#include "BaseCRUD.h"
+#include "OwnedCRUD.h"
 #include "models/AddressModel.h"
 
 namespace api::v1 {
-    class Address final : public drogon::HttpController<Address>, public BaseCRUD<AddressModel, Address> {
+    class Address final : public drogon::HttpController<Address>, public OwnedCRUD<AddressModel, Address> {
     public:
+        static inline const Ownership ownership{.ownedIds = owned::address,
+                                                .userField = "user_id",
+                                                .listParameter = "user_id"};
+
         METHOD_LIST_BEGIN
-        METHOD_ADD(Address::createItem, "", drogon::Post, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(Address::updateItem, "{1}", drogon::Put, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(Address::getList, "", drogon::Get, drogon::Options, "api::v1::filters::JwtGoogleFilter");
+        METHOD_ADD(Address::createOwnItem,
+                   "",
+                   drogon::Post,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(Address::updateOwnItem,
+                   "{1}",
+                   drogon::Put,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(Address::getOwnList,
+                   "",
+                   drogon::Get,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Address::getOne,
                    "admin/{1}",
                    drogon::Get,

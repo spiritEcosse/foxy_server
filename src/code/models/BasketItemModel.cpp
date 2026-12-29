@@ -2,6 +2,7 @@
 #include "models/ItemModel.h"
 #include "models/MediaModel.h"
 #include "utils/config.h"
+#include "utils/request/Request.h"
 
 using namespace api::v1;
 
@@ -15,6 +16,17 @@ BaseModel<BasketItemModel>::SetMapFieldTypes BasketItemModel::getObjectValues() 
             {&Field::itemId, itemId},
             {&Field::quantity, quantity},
             {&Field::price, price}};
+}
+
+void BasketItemModel::applyFilters(QuerySet<BasketItemModel> &qs,
+                                   QuerySet<BasketItemModel> &qsCount,
+                                   const std::map<std::string, std::string, std::less<>> &params) {
+    BaseModel::applyFilters(qs, qsCount, params);
+    if(const auto owner = params.find("owner_id"); owner != params.end()) {
+        const auto baskets = fmt::format("ANY(SELECT id FROM basket WHERE user_id = {})", parseId(owner->second));
+        qs.filter(WhereClause::rawSql(&Field::basketId, baskets));
+        qsCount.filter(WhereClause::rawSql(&Field::basketId, baskets));
+    }
 }
 
 std::string BasketItemModel::sqlSelectList(const int page,

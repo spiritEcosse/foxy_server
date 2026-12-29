@@ -1,16 +1,37 @@
 #pragma once
 
 #include "drogon/HttpController.h"
-#include "BaseCRUD.h"
+#include "OwnedCRUD.h"
 #include "models/OrderModel.h"
 
 namespace api::v1 {
-    class Order final : public drogon::HttpController<Order>, public BaseCRUD<OrderModel, Order> {
+    class Order final : public drogon::HttpController<Order>, public OwnedCRUD<OrderModel, Order> {
     public:
+        static inline const Ownership ownership{
+            .ownedIds = owned::order,
+            .references = {{"basket_id", owned::basket}, {"address_id", owned::address}},
+            .userField = "user_id",
+            .listParameter = "user_id"};
+
         METHOD_LIST_BEGIN
-        METHOD_ADD(Order::createItem, "", drogon::Post, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(Order::getList, "", drogon::Get, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(Order::getOne, "{1}", drogon::Get, drogon::Options, "api::v1::filters::JwtGoogleFilter");
+        METHOD_ADD(Order::createOwnItem,
+                   "",
+                   drogon::Post,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(Order::getOwnList,
+                   "",
+                   drogon::Get,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(Order::getOwnOne,
+                   "{1}",
+                   drogon::Get,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Order::getOneAdmin,
                    "admin/{1}",
                    drogon::Get,

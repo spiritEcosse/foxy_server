@@ -1,15 +1,27 @@
 #pragma once
 
 #include "drogon/HttpController.h"
-#include "BaseCRUD.h"
+#include "OwnedCRUD.h"
 #include "models/UserModel.h"
 
 namespace api::v1 {
-    class User final : public drogon::HttpController<User>, public BaseCRUD<UserModel, User> {
+    class User final : public drogon::HttpController<User>, public OwnedCRUD<UserModel, User> {
     public:
+        static inline const Ownership ownership{.ownedIds = owned::self};
+
         METHOD_LIST_BEGIN
-        METHOD_ADD(User::getOne, "{1}", drogon::Get, drogon::Options, "api::v1::filters::JwtGoogleFilter");
-        METHOD_ADD(User::deleteItem, "{1}", drogon::Delete, drogon::Options, "api::v1::filters::JwtGoogleFilter");
+        METHOD_ADD(User::getOwnOne,
+                   "{1}",
+                   drogon::Get,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(User::deleteOwnItem,
+                   "{1}",
+                   drogon::Delete,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(User::getOne,
                    "admin/{1}",
                    drogon::Get,

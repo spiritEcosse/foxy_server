@@ -21,6 +21,7 @@
 #include "TestCors.h"
 #include "TestSqlEscaping.h"
 #include "TestAuthorization.h"
+#include "TestOwnership.h"
 #include "utils/config.h"
 #include "cors.h"
 
