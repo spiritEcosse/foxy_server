@@ -46,7 +46,7 @@ set(CPR_CURL_USE_LIBPSL OFF CACHE BOOL "Disable libpsl in bundled curl" FORCE)
 # br/zstd encodings on outbound API calls, so disable to keep the dep surface minimal.
 set(CURL_BROTLI OFF CACHE BOOL "Disable Brotli in bundled curl" FORCE)
 set(CURL_ZSTD OFF CACHE BOOL "Disable Zstd in bundled curl" FORCE)
-CPMAddPackage(NAME cpr GITHUB_REPOSITORY libcpr/cpr GIT_TAG 1.14.2)
+CPMAddPackage(NAME cpr GITHUB_REPOSITORY libcpr/cpr GIT_TAG 1.15.1)
 
 # fmt
 set(FMT_MODULE OFF CACHE BOOL "Do not build the C++20 module library of fmt" FORCE)

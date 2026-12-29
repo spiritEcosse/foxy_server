@@ -13,8 +13,8 @@ void Item::getListAdmin(const drogon::HttpRequestPtr &req,
                         std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
-    const int page = getInt(req->getParameter("page"), 1);
-    int limit = getInt(req->getParameter("limit"), 25);
+    const int page = parsePage(req->getParameter("page"));
+    int limit = parseLimit(req->getParameter("limit"), 25);
     auto qsPage = ItemModel::qsPage(page, limit);
 
     QuerySet<ItemModel> qs(limit, "data");
@@ -39,7 +39,7 @@ void Item::getOne(const drogon::HttpRequestPtr &req,
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 
-    const bool isInt = canBeInt(stringId);
+    const bool isInt = parseId(stringId) != 0;
     if(const auto resp = check404(req, !isInt && ItemModel::Field::slug.empty())) {
         (*callbackPtr)(resp);
         return;
@@ -54,7 +54,7 @@ void Item::getOne(const drogon::HttpRequestPtr &req,
 void Item::getOneAdmin(const drogon::HttpRequestPtr &req,
                        std::function<void(const drogon::HttpResponsePtr &)> &&callback,
                        std::string &&stringId) const {
-    const bool isInt = canBeInt(stringId);
+    const bool isInt = parseId(stringId) != 0;
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 

@@ -12,7 +12,7 @@ void ShippingRate::getShippingRateByItem(const drogon::HttpRequestPtr &req,
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 
-    const bool isInt = canBeInt(stringId);
+    const bool isInt = parseId(stringId) != 0;
     if(const auto resp = check404(req, !isInt && ItemModel::Field::slug.empty())) {
         (*callbackPtr)(resp);
         return;

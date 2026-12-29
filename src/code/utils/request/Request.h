@@ -1,22 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <charconv>
-#include <string>
 #include <string_view>
 
-inline int getInt(const std::string &input, int defaultValue) {
-    if(input.empty()) {
-        return defaultValue;
-    }
-    try {
-        return std::stoi(input);
-    } catch(const std::invalid_argument &e) {
-        LOG_ERROR << e.what() << "; input:" << input;
-        return defaultValue;
-    }
-}
+inline constexpr int maxPageSize = 100;
 
-// A record id written as plain digits; 0 when the input is anything else.
+// A positive int written as plain digits; 0 when the input is anything else or does not fit.
 inline int parseId(std::string_view input) {
     int id = 0;
     const auto *const end = input.data() + input.size();
@@ -24,14 +14,11 @@ inline int parseId(std::string_view input) {
     return error == std::errc{} && last == end && id > 0 ? id : 0;
 }
 
-inline bool canBeInt(const std::string &input) {
-    if(input.empty()) {
-        return false;
-    }
-    try {
-        std::stoi(input);
-        return true;
-    } catch(const std::invalid_argument &) {
-        return false;
-    }
+inline int parsePage(std::string_view input) {
+    return std::max(parseId(input), 1);
+}
+
+inline int parseLimit(std::string_view input, int defaultLimit) {
+    const int limit = parseId(input);
+    return limit ? std::min(limit, maxPageSize) : defaultLimit;
 }

@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "TestItem.h"
 #include "TestUser.h"
+#include "TestWorkerThreads.h"
 #include "TestPage.h"
 #include "TestShippingProfile.h"
 #include "TestShippingRate.h"
@@ -19,9 +20,11 @@
 #include "TestCollection.h"
 #include "TestCollectionItem.h"
 #include "TestCors.h"
+#include "TestRequestParams.h"
 #include "TestSqlEscaping.h"
 #include "TestAuthorization.h"
 #include "TestOwnership.h"
+#include "TestLogin.h"
 #include "utils/config.h"
 #include "cors.h"
 

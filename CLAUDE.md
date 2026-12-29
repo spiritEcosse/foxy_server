@@ -149,14 +149,14 @@ Custom query builder — not Drogon's built-in ORM:
 
 ### Branching Rules
 
-- **GitHub Issue work**: Create and link a feature branch using `gh issue develop <N> --name issue/<N>-<short-description> --base dev --checkout` — this creates the branch, links it to the issue in GitHub, and checks it out in one step.
+- **GitHub Issue work**: every feature and fix gets its own worktree, never the main checkout. Create the linked branch, then check it out in a worktree: `gh issue develop <N> --name issue/<N>-<short-description> --base dev && git fetch origin && git worktree add ../worktrees/<N>-<short-description> issue/<N>-<short-description>`.
 - **Create pull request**: After pushing a feature branch, ALWAYS create a PR with `gh pr create --base dev` including `Closes #<N>` in the body to auto-link and auto-close the issue on merge.
-- **After creating a PR**: Wait 30 seconds, then run `sonar list issues --project shevchenkcoigor_foxy_server --pull-request <N> --format table`. If there are **zero issues** on new code, check CI jobs with `gh pr checks <PR#> --watch`. Only merge after **both** SonarCloud gate AND all CI jobs (ninja-debug, ninja-asan-ubsan, ninja-tsan) pass (`gh pr merge --squash`). If ANY SonarCloud issues or CI failures, fix them all, push, and re-check until clean.
+- **After creating a PR**: Wait 30 seconds, then run `sonar list issues --project shevchenkcoigor_foxy_server --pull-request <N> --format table`. If there are **zero issues** on new code, check CI jobs with `gh pr checks <PR#> --watch`. Once **both** the SonarCloud gate AND all CI jobs (ninja-debug, ninja-asan-ubsan, ninja-tsan) pass, queue the PR with `gh pr merge --auto` and wait for `MERGED` (`dev` uses a merge queue; `CI gate` includes the SonarCloud verdict). If ANY SonarCloud issues or CI failures, fix them all, push, and re-check until clean.
 - **Close issue after merge**: After merging a feature branch into `dev`, ALWAYS close the issue with `gh issue close <N>`. Do NOT wait to be asked.
-- **Switch to dev after merge**: After merging and closing the issue, ALWAYS run `git checkout dev && git pull` to return to the main branch.
-- **Ad-hoc fixes** (no GitHub Issue): `dev` and `main` are protected — direct pushes are blocked. Create a feature branch (e.g. `git checkout -b fix/<short-description>`), push it, and open a PR with `gh pr create --base dev`. All changes reach `dev`/`main` via PR.
+- **Clean up after merge**: in the main checkout run `git pull --ff-only` on `dev`, then remove the task's worktree and local branch (`git worktree remove ../worktrees/<name>`, `git branch -D <branch>`). If the worktree has uncommitted files, ask first.
+- **Ad-hoc fixes** (no GitHub Issue): `dev` and `main` are protected — direct pushes are blocked. Cut a worktree (`git fetch origin && git worktree add ../worktrees/<name> -b fix/<short-description> origin/dev`), push the branch by name, and open a PR with `gh pr create --base dev`. All changes reach `dev`/`main` via PR.
 
-Before implementing any feature or fix: if a GitHub issue exists for it, create a branch using `gh issue develop` as described above.
+Before implementing any feature or fix: if a GitHub issue exists for it, create its branch and worktree as described above.
 
 When creating a pull request, always include `Closes #<issue-number>` in the PR body. This links the PR to the issue in GitHub's UI and automatically closes the issue when the PR is merged.
 
@@ -199,9 +199,9 @@ After pushing fixes, SonarCloud takes a few minutes to re-analyze. Follow this l
 # Full loop (fix → build → commit → push → wait → verify)
 cmake --build --preset ninja-release 2>&1 | tail -5
 git add <files> && git commit -m "fix: ..."
-git push origin dev
+git push -u origin <branch>
 sleep 180  # wait ~3 min for SonarCloud CI to finish
-sonar list issues --project shevchenkcoigor_foxy_server --branch dev --format table
+sonar list issues --project shevchenkcoigor_foxy_server --pull-request <N> --format table
 ```
 
 ### Common fix patterns (from project history)

@@ -2,6 +2,7 @@
 #include <drogon/drogon.h>
 #include "models/UserModel.h"
 #include <utils/jwt/JWT.h>
+#include <optional>
 #include <string>
 #include "filters/JwtGoogleFilter.h"
 
@@ -9,14 +10,32 @@ using namespace api::v1;
 using namespace drogon::orm;
 using namespace api::utils::jwt;
 
+namespace {
+    // The "credentials" string of a login body, or nothing after answering 400.
+    std::optional<std::string>
+    readCredentials(const drogon::HttpRequestPtr &request,
+                    const std::shared_ptr<std::function<void(const drogon::HttpResponsePtr &)>> &callbackPtr) {
+        if(const auto &json = request->getJsonObject(); json && json->isObject() && (*json)["credentials"].isString())
+            return (*json)["credentials"].asString();
+
+        Json::Value error;
+        error["error"] = "Invalid request body";
+        const auto resp = drogon::HttpResponse::newHttpJsonResponse(std::move(error));
+        resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
+        (*callbackPtr)(resp);
+        return std::nullopt;
+    }
+}  // namespace
+
 void Auth::googleLogin(const drogon::HttpRequestPtr &request,
                        std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
     auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
-    Json::Value responseJson = *request->getJsonObject();
+    const auto credentials = readCredentials(request, callbackPtr);
+    if(!credentials) {
+        return;
+    }
 
-    std::string credentialsStr = responseJson["credentials"].asString();
-
-    auto tokenResult = filters::JwtGoogleFilter::verifyTokenAndRespond(credentialsStr, callbackPtr);
+    auto tokenResult = filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials, callbackPtr);
 
     if(!tokenResult) {
         return;
@@ -35,11 +54,12 @@ void Auth::googleLogin(const drogon::HttpRequestPtr &request,
 void Auth::googleLoginAdmin(const drogon::HttpRequestPtr &request,
                             std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
     auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
-    Json::Value responseJson = *request->getJsonObject();
+    const auto credentials = readCredentials(request, callbackPtr);
+    if(!credentials) {
+        return;
+    }
 
-    std::string credentialsStr = responseJson["credentials"].asString();
-
-    auto tokenResult = filters::JwtGoogleFilter::verifyTokenAndRespond(credentialsStr, callbackPtr);
+    auto tokenResult = filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials, callbackPtr);
 
     if(!tokenResult) {
         return;

@@ -94,7 +94,7 @@ void SocialMedia::handleSqlResultPublish(const drogon::orm::Result &r) const {
 
 void SocialMedia::publish(const drogon::HttpRequestPtr &req,
                           std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
-    const int limit = getInt(req->getParameter("limit"), 1);
+    const int limit = parseLimit(req->getParameter("limit"), 1);
 
     QuerySet<TagModel> qsTag(0, std::string("_tag"), false);
     qsTag.functions(Function(fmt::format("json_agg(json_build_object({}))", TagModel().fieldsJsonObject())))
