@@ -19,6 +19,7 @@
 #include "TestCollection.h"
 #include "TestCollectionItem.h"
 #include "TestCors.h"
+#include "TestRequestParams.h"
 #include "TestSqlEscaping.h"
 #include "TestAuthorization.h"
 #include "TestOwnership.h"

@@ -72,7 +72,7 @@ void Order::getOneAdmin(const drogon::HttpRequestPtr &req,
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 
-    const bool isInt = canBeInt(stringId);
+    const bool isInt = parseId(stringId) != 0;
     if(const auto resp = check404(req, !isInt)) {
         (*callbackPtr)(resp);
         return;
@@ -111,8 +111,8 @@ void Order::getListAdmin(const drogon::HttpRequestPtr &req,
                          std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
     auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 
-    int page = getInt(req->getParameter("page"), 1);
-    int limit = getInt(req->getParameter("limit"), 25);
+    int page = parsePage(req->getParameter("page"));
+    int limit = parseLimit(req->getParameter("limit"), 25);
 
     auto qsCount = OrderModel::qsCount();
     auto qsPage = OrderModel::qsPage(page, limit);

@@ -85,7 +85,7 @@ void api::v1::BaseCRUD<T, R>::deleteItem(const drogon::HttpRequestPtr &req,
                                          std::function<void(const drogon::HttpResponsePtr &)> &&callback,
                                          const std::string &stringId) const {
     auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
-    int id = getInt(stringId, 0);
+    int id = parseId(stringId);
     if(auto resp = check404(req, !id)) {
         (*callbackPtr)(resp);
         return;
@@ -245,8 +245,8 @@ void api::v1::BaseCRUD<T, R>::updateItems(const drogon::HttpRequestPtr &req,
 template<class T, class R>
 void api::v1::BaseCRUD<T, R>::getList(const drogon::HttpRequestPtr &req,
                                       std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
-    int page = getInt(req->getParameter("page"), 1);
-    int limit = getInt(req->getParameter("limit"), 25);
+    int page = parsePage(req->getParameter("page"));
+    int limit = parseLimit(req->getParameter("limit"), 25);
 
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
@@ -259,7 +259,7 @@ void api::v1::BaseCRUD<T, R>::getOne([[maybe_unused]] const drogon::HttpRequestP
                                      std::string &&stringId) const {
     auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 
-    bool isInt = canBeInt(stringId);
+    bool isInt = parseId(stringId) != 0;
     if(auto resp = check404(req, !isInt)) {
         (*callbackPtr)(resp);
         return;
@@ -276,7 +276,7 @@ void api::v1::BaseCRUD<T, R>::updateItem(const drogon::HttpRequestPtr &req,
     auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 
     getItem(req, callbackPtr, [this, callbackPtr, stringId](T item) {
-        int id = getInt(stringId, 0);
+        int id = parseId(stringId);
         if(!id) {
             auto resp = drogon::HttpResponse::newHttpResponse();
             resp->setStatusCode(drogon::HttpStatusCode::k404NotFound);
