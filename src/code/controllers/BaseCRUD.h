@@ -63,9 +63,36 @@ namespace api::v1 {
                                 const std::string &) const;
         virtual void deleteItems(const drogon::HttpRequestPtr &req,
                                  std::function<void(const drogon::HttpResponsePtr &)> &&callback) const;
+        // Page size of a list request: every requested record when "ids" comes without a limit.
+        // Answers 400 and returns nothing when "ids" is not a list of at most maxPageSize ids.
+        std::optional<int> listLimit(const drogon::HttpRequestPtr &req,
+                                     const std::function<void(const drogon::HttpResponsePtr &)> &callback) const;
         virtual std::map<std::string, std::string, std::less<>>
         convertSafeStringMapToStdMap(const drogon::SafeStringMap<std::string> &safeMap) const;
     };
+}
+
+template<class T, class R>
+std::optional<int>
+api::v1::BaseCRUD<T, R>::listLimit(const drogon::HttpRequestPtr &req,
+                                   const std::function<void(const drogon::HttpResponsePtr &)> &callback) const {
+    constexpr int defaultLimit = 25;
+    const auto &limit = req->getParameter("limit");
+    const auto &parameters = req->getParameters();
+    const auto ids = parameters.find("ids");
+    if(ids == parameters.end())
+        return parseLimit(limit, defaultLimit);
+
+    const auto count = static_cast<int>(parseIds(ids->second).size());
+    if(!count || count > maxPageSize) {
+        Json::Value error;
+        error["error"] = fmt::format("ids must be 1 to {} comma-separated positive integers", maxPageSize);
+        const auto resp = drogon::HttpResponse::newHttpJsonResponse(std::move(error));
+        resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
+        callback(resp);
+        return std::nullopt;
+    }
+    return parseLimit(limit, count);
 }
 
 template<class T, class R>
@@ -245,12 +272,14 @@ void api::v1::BaseCRUD<T, R>::updateItems(const drogon::HttpRequestPtr &req,
 template<class T, class R>
 void api::v1::BaseCRUD<T, R>::getList(const drogon::HttpRequestPtr &req,
                                       std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
-    int page = parsePage(req->getParameter("page"));
-    int limit = parseLimit(req->getParameter("limit"), 25);
+    const int page = parsePage(req->getParameter("page"));
+    const auto limit = listLimit(req, callback);
+    if(!limit)
+        return;
 
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
-    executeSqlQuery(callbackPtr, T::sqlSelectList(page, limit, convertSafeStringMapToStdMap(req->getParameters())));
+    executeSqlQuery(callbackPtr, T::sqlSelectList(page, *limit, convertSafeStringMapToStdMap(req->getParameters())));
 }
 
 template<class T, class R>

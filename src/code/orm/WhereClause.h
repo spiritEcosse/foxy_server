@@ -13,8 +13,9 @@
 #include <sstream>
 #include <iostream>
 #include <fmt/format.h>
+#include <fmt/ranges.h>
 
-enum class Operator { EQUALS, NOT_EQUALS, GREATER_THAN, LESS_THAN, GREATER_OR_EQUAL, LESS_OR_EQUAL, LIKE, IS };
+enum class Operator { EQUALS, NOT_EQUALS, GREATER_THAN, LESS_THAN, GREATER_OR_EQUAL, LESS_OR_EQUAL, LIKE, IS, IN };
 
 inline std::string operatorToString(const Operator op) {
     using enum Operator;
@@ -36,6 +37,8 @@ inline std::string operatorToString(const Operator op) {
             return "LIKE";
         case IS:
             return "IS";
+        case IN:
+            return "IN";
         default:
             throw std::invalid_argument("Unknown operator");
     }
@@ -77,6 +80,12 @@ namespace api::v1 {
             WhereClause clause(field, std::move(sql), op);
             clause._valueType = ValueType::RAW_SQL;
             return clause;
+        }
+
+        // field IN (values); an empty list matches no row.
+        static WhereClause in(const BaseField* field, const std::vector<int>& values) {
+            const auto list = values.empty() ? std::string("NULL") : fmt::format("{}", fmt::join(values, ","));
+            return rawSql(field, fmt::format("({})", list), Operator::IN);
         }
 
         // Modified operator overloads
