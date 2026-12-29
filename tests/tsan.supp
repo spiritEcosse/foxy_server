@@ -1,3 +1,7 @@
 # False positive: libc++ is not instrumented, so ThreadSanitizer does not see the reference count inside
 # libc++.so that orders future::get() in the test thread before ~promise() in the server thread.
 race:std::__1::promise<void>::~promise
+# False positive, same cause: the weak count that orders the last release before the control block is freed
+# is decremented inside libc++.so (seen with drogon::HttpClient destroyed at the end of CorsTest).
+# Object destructors run in __on_zero_shared, which stays checked.
+race:__on_zero_shared_weak
