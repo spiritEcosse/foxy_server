@@ -7,7 +7,7 @@
 #include "models/SocialMediaModel.h"
 #include "utils/db/StringUtils.h"
 #include "utils/config.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 using namespace api::v1;
 

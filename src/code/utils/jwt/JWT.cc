@@ -1,6 +1,6 @@
 #include "utils/jwt/JWT.h"
 #include "utils/config.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 #include <cpr/cpr.h>
 #include <ranges>
 

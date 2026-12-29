@@ -4,7 +4,7 @@
 #include "models/UserModel.h"
 #include "models/BasketModel.h"
 #include "models/BasketItemModel.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 using namespace api::v1;
 

@@ -3,7 +3,7 @@
 #include "models/CollectionItemModel.h"
 #include "orm/QuerySet.h"
 #include "utils/db/StringUtils.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 using namespace api::v1;
 

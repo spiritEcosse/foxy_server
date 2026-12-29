@@ -3,7 +3,7 @@
 #include "drogon/drogon.h"
 #include "drogon/HttpClient.h"
 #include "utils/jwt/JWT.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 #include <gtest/gtest.h>
 #include <future>
 #include <regex>
