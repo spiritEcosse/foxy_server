@@ -345,3 +345,11 @@ TEST_F(AiAnalyzeImageTest, ExtraPromptAppearsAfterSizeOverrides) {
     ASSERT_NE(extraPos, std::string::npos);
     EXPECT_LT(sizePos, extraPos);
 }
+
+TEST_F(AiAnalyzeImageTest, FinishedWorkersAreReleased) {
+    constexpr std::size_t requests = 10;
+    for(std::size_t i = 0; i < requests; ++i)
+        promptFor(validBody());
+
+    EXPECT_LT(api::v1::AiAnalyzeImage::workerCount(), requests);
+}

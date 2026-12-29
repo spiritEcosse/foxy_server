@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "TestItem.h"
 #include "TestUser.h"
+#include "TestWorkerThreads.h"
 #include "TestPage.h"
 #include "TestShippingProfile.h"
 #include "TestShippingRate.h"
