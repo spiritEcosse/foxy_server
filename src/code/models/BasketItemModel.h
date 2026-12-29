@@ -47,5 +47,9 @@ namespace api::v1 {
         sqlSelectList(int page, int limit, const std::map<std::string, std::string, std::less<>> &params);
 
         [[nodiscard]] static JoinMap joinMap();
+        // Also understands "owner_id": only the items in that user's baskets.
+        static void applyFilters(QuerySet<BasketItemModel> &qs,
+                                 QuerySet<BasketItemModel> &qsCount,
+                                 const std::map<std::string, std::string, std::less<>> &params);
     };
 }

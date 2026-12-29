@@ -24,7 +24,9 @@ public:
             response.status_code = 200;
             response.text = fmt::format(R"({{"aud":"{}","email":"{}","email_verified":"{}"}})",
                                         audience,
-                                        admin ? "user1@example.com" : "user2@example.com",
+                                        url.ends_with("=stranger-token") ? "stranger@example.com"
+                                        : admin                          ? "user1@example.com"
+                                                                         : "user2@example.com",
                                         verified);
             return response;
         });
