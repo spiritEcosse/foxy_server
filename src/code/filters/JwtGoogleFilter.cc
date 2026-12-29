@@ -3,8 +3,21 @@
 #include <utils/jwt/JWT.h>
 
 using namespace drogon;
+using namespace api::v1;
 using namespace api::v1::filters;
 using namespace api::utils::jwt;
+
+namespace {
+    HttpResponsePtr errorResponse(const HttpRequestPtr &request, Json::Value body, const HttpStatusCode status) {
+        const auto res = HttpResponse::newHttpJsonResponse(std::move(body));
+        res->setStatusCode(status);
+        if(const auto origin = request->getHeader("Origin");
+           origin == getEnv("FOXY_CLIENT", "") || origin == getEnv("FOXY_ADMIN", "")) {
+            res->addHeader("Access-Control-Allow-Origin", origin);
+        }
+        return res;
+    }
+}  // namespace
 
 void JwtGoogleFilter::doFilter(const HttpRequestPtr &request, FilterCallback &&fcb, FilterChainCallback &&fccb) {
     if(request->getMethod() == HttpMethod::Options)
@@ -16,46 +29,35 @@ void JwtGoogleFilter::doFilter(const HttpRequestPtr &request, FilterCallback &&f
         Json::Value resultJson;
         resultJson["error"] = "No header authentication!";
         resultJson["status"] = 0;
-
-        const auto res = HttpResponse::newHttpJsonResponse(resultJson);
-
-        if(const auto origin = request->getHeader("Origin");
-           origin == getEnv("FOXY_CLIENT", "") || origin == getEnv("FOXY_ADMIN", "")) {
-            res->addHeader("Access-Control-Allow-Origin", origin);
-        }
-        res->setStatusCode(k401Unauthorized);
-
-        return fcb(res);
+        return fcb(errorResponse(request, std::move(resultJson), k401Unauthorized));
     }
 
-    if(auto tokenResult = JWT::verifyGoogleToken(token.substr(7)); !tokenResult) {
-        const auto res = HttpResponse::newHttpJsonResponse(std::move(tokenResult.error()));
-        res->setStatusCode(drogon::k401Unauthorized);
-        res->setContentTypeCode(CT_APPLICATION_JSON);
-        if(const auto origin = request->getHeader("Origin");
-           origin == getEnv("FOXY_CLIENT", "") || origin == getEnv("FOXY_ADMIN", "")) {
-            res->addHeader("Access-Control-Allow-Origin", origin);
-        }
-
-        return fcb(res);
-    } else {
-        // AdminFilter and the handlers read the caller's identity from here.
-        request->attributes()->insert("email", (*tokenResult)["email"].asString());
-        request->attributes()->insert("aud", (*tokenResult)["aud"].asString());
-    }
-    return fccb();
+    JWT::verifyGoogleToken(token.substr(7),
+                           [request,
+                            fail = std::make_shared<FilterCallback>(std::move(fcb)),
+                            next = std::make_shared<FilterChainCallback>(std::move(fccb))](auto tokenResult) {
+                               if(!tokenResult) {
+                                   auto &[status, body] = tokenResult.error();
+                                   return (*fail)(errorResponse(request, std::move(body), status));
+                               }
+                               // AdminFilter and the handlers read the caller's identity from here.
+                               request->attributes()->insert("email", (*tokenResult)["email"].asString());
+                               request->attributes()->insert("aud", (*tokenResult)["aud"].asString());
+                               (*next)();
+                           });
 }
 
-std::expected<Json::Value, std::monostate>
-JwtGoogleFilter::verifyTokenAndRespond(const std::string &credentialsStr,
-                                       std::shared_ptr<std::function<void(const HttpResponsePtr &)>> callbackPtr) {
-    auto tokenResult = JWT::verifyGoogleToken(credentialsStr);
-    if(!tokenResult) {
-        const auto res = HttpResponse::newHttpJsonResponse(std::move(tokenResult.error()));
-        res->setStatusCode(drogon::k401Unauthorized);
-        res->setContentTypeCode(ContentType::CT_APPLICATION_JSON);
-        (*callbackPtr)(res);
-        return std::unexpected(std::monostate{});
-    }
-    return std::move(*tokenResult);
+void JwtGoogleFilter::verifyTokenAndRespond(const std::string &credentialsStr,
+                                            std::shared_ptr<std::function<void(const HttpResponsePtr &)>> callbackPtr,
+                                            VerifiedHandler onVerified) {
+    JWT::verifyGoogleToken(
+        credentialsStr,
+        [callbackPtr = std::move(callbackPtr), onVerified = std::move(onVerified)](auto tokenResult) {
+            if(!tokenResult) {
+                const auto res = HttpResponse::newHttpJsonResponse(std::move(tokenResult.error().body));
+                res->setStatusCode(tokenResult.error().status);
+                return (*callbackPtr)(res);
+            }
+            onVerified(*tokenResult);
+        });
 }
