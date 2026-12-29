@@ -1,5 +1,7 @@
 #pragma once
 
+#include "TestAuthorization.h"
+
 #include "BaseTestClass.h"
 #include "controllers/FinancialDetails.h"
 
@@ -103,4 +105,8 @@ TEST_F(FinancialDetailsControllerTest, testCreateItems) {
 
 TEST_F(FinancialDetailsControllerTest, testUpdateItems) {
     testUpdateItems();
+}
+
+TEST_F(AuthorizationTest, FinancialDetailsRejectMissingToken) {
+    EXPECT_EQ(send(drogon::Get, "/api/v1/financialdetails", ""), drogon::k401Unauthorized);
 }
