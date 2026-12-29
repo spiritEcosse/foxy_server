@@ -49,7 +49,7 @@ set(CURL_ZSTD OFF CACHE BOOL "Disable Zstd in bundled curl" FORCE)
 CPMAddPackage(NAME cpr GITHUB_REPOSITORY libcpr/cpr GIT_TAG 1.14.2)
 
 # fmt
-CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.1.0)
+CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.2.1)
 
 # zlib
 find_library(ZLIB_LIBRARY NAMES z)
