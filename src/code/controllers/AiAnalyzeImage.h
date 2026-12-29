@@ -1,10 +1,7 @@
 #pragma once
 
 #include "drogon/HttpController.h"
-
-#include <list>
-#include <mutex>
-#include <thread>
+#include "utils/WorkerThreads.h"
 
 namespace api::v1 {
     class AiAnalyzeImage final : public drogon::HttpController<AiAnalyzeImage> {
@@ -12,10 +9,14 @@ namespace api::v1 {
         // _GLOBAL__sub_I_ initializer, which also constructs the inherited
         // HttpController<T>::registrator_ — without it, the route 404s
         // (see commit 2afed0c and PinterestOAuth pattern).
-        static inline std::mutex workerMutex{};
-        static inline std::list<std::jthread> workerThreads{};
+        static inline WorkerThreads workers{};
 
     public:
+        // Number of worker threads currently held.
+        static std::size_t workerCount() {
+            return workers.size();
+        }
+
         METHOD_LIST_BEGIN
         METHOD_ADD(AiAnalyzeImage::analyze,
                    "admin",

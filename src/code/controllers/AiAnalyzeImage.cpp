@@ -14,14 +14,11 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
-#include <list>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <string_view>
 #include <sys/wait.h>
 #include <system_error>
-#include <thread>
 #include <unistd.h>
 #include <unordered_map>
 #include <utility>
@@ -341,13 +338,11 @@ void AiAnalyzeImage::analyze(const HttpRequestPtr &req, std::function<void(const
 
     auto callbackPtr = std::make_shared<std::function<void(const HttpResponsePtr &)>>(std::move(callback));
 
-    // Run blocking popen call off the event loop. Class-static jthread list
-    // keeps threads owned (not detached → satisfies cpp:S5962). Statics are
-    // class members (in the header) so dynamic init in this TU also forces
+    // Run blocking popen call off the event loop. The class-static WorkerThreads
+    // keeps threads owned (not detached → satisfies cpp:S5962). The static is a
+    // class member (in the header) so dynamic init in this TU also forces
     // HttpController<T>::registrator_ to initialize at startup.
-    std::lock_guard lock(workerMutex);
-    workerThreads.emplace_back(
-        [callbackPtr, guard = std::move(temp.guard), path = temp.filePath, sizes, extraPrompt]() mutable {
-            runClaudeAndRespond(callbackPtr, std::move(guard), path, sizes, extraPrompt);
-        });
+    workers.spawn([callbackPtr, guard = std::move(temp.guard), path = temp.filePath, sizes, extraPrompt]() mutable {
+        runClaudeAndRespond(callbackPtr, std::move(guard), path, sizes, extraPrompt);
+    });
 }
