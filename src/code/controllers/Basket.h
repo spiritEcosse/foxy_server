@@ -9,7 +9,8 @@ namespace api::v1 {
     public:
         static inline const Ownership ownership{.ownedIds = owned::basket,
                                                 .userField = "user_id",
-                                                .listParameter = "user_id"};
+                                                .listParameter = "user_id",
+                                                .removableIds = owned::openBasket};
 
         METHOD_LIST_BEGIN
         METHOD_ADD(Basket::getOwnOne,
