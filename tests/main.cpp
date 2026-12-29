@@ -20,6 +20,7 @@
 #include "TestCollectionItem.h"
 #include "TestCors.h"
 #include "TestSqlEscaping.h"
+#include "TestAuthorization.h"
 #include "utils/config.h"
 #include "cors.h"
 

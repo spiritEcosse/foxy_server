@@ -18,17 +18,20 @@ namespace api::v1 {
                    "admin/pinterest/oauth",
                    drogon::Get,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(PinterestOAuth::getOne,
                    "admin/pinterest/oauth/{1}",
                    drogon::Get,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(PinterestOAuth::getOAuthUrl,
                    "admin/pinterest/oauth/url",
                    drogon::Get,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(PinterestOAuth::callback, "admin/pinterest/oauth/callback", drogon::Get, drogon::Options);
         METHOD_LIST_END
 

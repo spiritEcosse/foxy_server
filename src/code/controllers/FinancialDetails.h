@@ -14,27 +14,32 @@ namespace api::v1 {
                    "admin/{1}",
                    drogon::Get,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(FinancialDetails::updateItem,
                    "admin/{1}",
                    drogon::Put,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(FinancialDetails::createItem,
                    "admin",
                    drogon::Post,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(FinancialDetails::getList,
                    "admin",
                    drogon::Get,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(FinancialDetails::deleteItem,
                    "admin/{1}",
                    drogon::Delete,
                    drogon::Options,
-                   "api::v1::filters::JwtGoogleFilter");
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_LIST_END
     };
 }

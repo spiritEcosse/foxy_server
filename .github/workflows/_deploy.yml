@@ -29,6 +29,10 @@ on:
         required: true
       FOXY_ADMIN:
         required: true
+      FOXY_GOOGLE_CLIENT_IDS:
+        required: true
+      FOXY_GOOGLE_ADMIN_CLIENT_IDS:
+        required: true
       APP_CLOUD_NAME:
         required: true
       APP_BUCKET_HOST:
@@ -103,6 +107,8 @@ jobs:
         env:
           FOXY_CLIENT: ${{ secrets.FOXY_CLIENT }}
           FOXY_ADMIN: ${{ secrets.FOXY_ADMIN }}
+          FOXY_GOOGLE_CLIENT_IDS: ${{ secrets.FOXY_GOOGLE_CLIENT_IDS }}
+          FOXY_GOOGLE_ADMIN_CLIENT_IDS: ${{ secrets.FOXY_GOOGLE_ADMIN_CLIENT_IDS }}
           APP_CLOUD_NAME: ${{ secrets.APP_CLOUD_NAME }}
           APP_BUCKET_HOST: ${{ secrets.APP_BUCKET_HOST }}
           PINTEREST_API_HOST: ${{ secrets.PINTEREST_API_HOST }}
