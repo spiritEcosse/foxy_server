@@ -124,6 +124,44 @@ jobs:
           IMAGE_TAG: ${{ needs.build.outputs.tag }}
         run: ./scripts/ci-test.sh "${{ matrix.preset }}" "ghcr.io/shevchenkcoigor/foxy_server_build:${IMAGE_TAG}"
 
+  # Sentry is compiled only when SENTRY_DSN is set, so no other job builds it or sentry-native.
+  sentry:
+    name: ninja-prod with Sentry
+    needs: build   # it publishes the build image
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Login to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Cache dependencies and compiler output
+        uses: actions/cache@v6
+        with:
+          path: .cache
+          key: sentry-${{ hashFiles('Dockerfile.build', 'cmake/**') }}-${{ github.sha }}
+          restore-keys: |
+            sentry-${{ hashFiles('Dockerfile.build', 'cmake/**') }}-
+            sentry-
+
+      - name: Build with a dummy DSN
+        env:
+          IMAGE_TAG: ${{ needs.build.outputs.tag }}
+          SENTRY_DSN: https://public@sentry.invalid/1
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e CCACHE_DIR=/src/.cache/ccache -e SENTRY_DSN \
+            -v "$PWD":/src -w /src "ghcr.io/shevchenkcoigor/foxy_server_build:${IMAGE_TAG}" \
+            bash -c 'cmake --preset ninja-prod && cmake --build --preset ninja-prod'
+
   # SonarCloud does not analyze merge queue branches, so it cannot be a required check itself.
   # CI gate waits for its verdict on the pull request instead.
   sonar:
@@ -152,7 +190,7 @@ jobs:
   ci-gate:
     name: CI gate
     if: always()
-    needs: [build, test, sonar]
+    needs: [build, test, sentry, sonar]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
