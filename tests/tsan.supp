@@ -5,3 +5,7 @@ race:std::__1::promise<void>::~promise
 # is decremented inside libc++.so (seen with drogon::HttpClient destroyed at the end of CorsTest).
 # Object destructors run in __on_zero_shared, which stays checked.
 race:__on_zero_shared_weak
+# Real race inside trantor, at shutdown only: quit() sets the flag and then writes to the wakeup descriptor, while the
+# loop thread can already see the flag, leave loop() and close that descriptor in ~EventLoop. Nothing in our code can
+# order the two. This also hides any other report with ~EventLoop on the stack (issue #131).
+race:trantor::EventLoop::~EventLoop
