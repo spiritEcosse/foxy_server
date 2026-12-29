@@ -161,11 +161,73 @@ TEST_F(OwnershipTest, CallerBecomesOwnerOfWhatTheyWrite) {
 }
 
 TEST_F(OwnershipTest, OwnBasketCanBeFilledAndOrdered) {
-    EXPECT_EQ(call(drogon::Post, "/api/v1/basketitem", basketItem(3))->getStatusCode(), drogon::k201Created);
-    EXPECT_EQ(call(drogon::Put, "/api/v1/basketitem/items", items({basketItem(4, 2)}))->getStatusCode(),
-              drogon::k200OK);
+    const auto added = call(drogon::Post, "/api/v1/basketitem", basketItem(3));
+    ASSERT_EQ(added->getStatusCode(), drogon::k201Created);
+    const int id = (*added->getJsonObject())["id"].asInt();
+    for(const int basketId: {4, 3}) {
+        EXPECT_EQ(call(drogon::Put, "/api/v1/basketitem/items", items({basketItem(basketId, id)}))->getStatusCode(),
+                  drogon::k200OK);
+    }
     const auto created = call(drogon::Post, "/api/v1/order", order(3, 2));
     ASSERT_EQ(created->getStatusCode(), drogon::k201Created);
     EXPECT_EQ((*created->getJsonObject())["user_id"].asInt(), 2);
-    EXPECT_EQ(call(drogon::Delete, "/api/v1/basketitem/2")->getStatusCode(), drogon::k204NoContent);
+}
+
+TEST_F(OwnershipTest, BasketItemPriceComesFromTheItem) {
+    Json::Value body = basketItem(3);
+    body["price"] = "0.01";
+    const auto added = call(drogon::Post, "/api/v1/basketitem", body);
+    ASSERT_EQ(added->getStatusCode(), drogon::k201Created);
+    EXPECT_DOUBLE_EQ((*added->getJsonObject())["price"].asDouble(), 100.0);
+
+    body["id"] = (*added->getJsonObject())["id"];
+    body["item_id"] = 2;
+    const auto updated = call(drogon::Put, "/api/v1/basketitem/items", items({body}));
+    ASSERT_EQ(updated->getStatusCode(), drogon::k200OK);
+    EXPECT_DOUBLE_EQ((*updated->getJsonObject())["items"][0]["price"].asDouble(), 200.0);
+}
+
+TEST_F(OwnershipTest, UnknownItemCannotBeAdded) {
+    Json::Value body = basketItem(3);
+    body["item_id"] = 10000;
+    expectNotFound(drogon::Post, "/api/v1/basketitem", body);
+}
+
+// The latest financial details of the fixtures carry a tax rate of 10.
+TEST_F(OwnershipTest, OrderAmountsAndStateAreSetByTheServer) {
+    ASSERT_EQ(call(drogon::Post, "/api/v1/basketitem", basketItem(3))->getStatusCode(), drogon::k201Created);
+    Json::Value body = order(3, 2);
+    body["status"] = "Delivered";
+    body["returned"] = true;
+    const auto created = call(drogon::Post, "/api/v1/order", body);
+    ASSERT_EQ(created->getStatusCode(), drogon::k201Created);
+    const auto &json = *created->getJsonObject();
+    EXPECT_EQ(json["status"].asString(), "Ordered");
+    EXPECT_FALSE(json["returned"].asBool());
+    EXPECT_DOUBLE_EQ(json["total_ex_taxes"].asDouble(), 100.0);
+    EXPECT_DOUBLE_EQ(json["tax_rate"].asDouble(), 10.0);
+    EXPECT_DOUBLE_EQ(json["taxes"].asDouble(), 1000.0);
+    EXPECT_DOUBLE_EQ(json["total"].asDouble(), 1100.0);
+}
+
+TEST_F(OwnershipTest, OrderNeedsOnlyBasketAndAddress) {
+    ASSERT_EQ(call(drogon::Post, "/api/v1/basketitem", basketItem(3))->getStatusCode(), drogon::k201Created);
+    Json::Value body;
+    body["basket_id"] = 3;
+    EXPECT_EQ(call(drogon::Post, "/api/v1/order", body)->getStatusCode(), drogon::k400BadRequest);
+    body["address_id"] = 2;
+    EXPECT_EQ(call(drogon::Post, "/api/v1/order", body)->getStatusCode(), drogon::k201Created);
+}
+
+TEST_F(OwnershipTest, EmptyBasketCannotBeOrdered) {
+    expectNotFound(drogon::Post, "/api/v1/order", order(3, 2));
+}
+
+// Basket 2 and its item 2 belong to the caller and are already ordered.
+TEST_F(OwnershipTest, OrderedBasketCannotBeChanged) {
+    expectNotFound(drogon::Post, "/api/v1/basketitem", basketItem(2));
+    expectNotFound(drogon::Put, "/api/v1/basketitem/items", items({basketItem(3, 2)}));
+    expectNotFound(drogon::Delete, "/api/v1/basketitem/2");
+    expectNotFound(drogon::Delete, "/api/v1/basket/2");
+    EXPECT_EQ(call(drogon::Put, "/api/v1/basket/2", basket(2))->getStatusCode(), drogon::k200OK);
 }

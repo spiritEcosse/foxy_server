@@ -7,9 +7,13 @@
 namespace api::v1 {
     class BasketItem final : public drogon::HttpController<BasketItem>, public OwnedCRUD<BasketItemModel, BasketItem> {
     public:
-        static inline const Ownership ownership{.ownedIds = owned::basketItem,
-                                                .references = {{"basket_id", owned::basket}},
-                                                .listParameter = "owner_id"};
+        static inline const Ownership ownership{
+            .ownedIds = owned::basketItem,
+            .references = {{"basket_id", owned::openBasket}, {"item_id", owned::item}},
+            .listParameter = "owner_id",
+            .changeableIds = owned::openBasketItem,
+            .removableIds = owned::openBasketItem,
+            .priceFromItem = true};
 
         METHOD_LIST_BEGIN
         METHOD_ADD(BasketItem::getOwnOne,

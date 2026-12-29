@@ -14,7 +14,7 @@ namespace api::v1 {
             .listParameter = "user_id"};
 
         METHOD_LIST_BEGIN
-        METHOD_ADD(Order::createOwnItem,
+        METHOD_ADD(Order::createOwnOrder,
                    "",
                    drogon::Post,
                    drogon::Options,
@@ -64,6 +64,10 @@ namespace api::v1 {
                    "api::v1::filters::AdminFilter");
         METHOD_LIST_END
 
+        // Creates an order for a basket of the user: only the basket and the address come from the body,
+        // the amounts follow from the items and the latest financial details, and the state is that of a new order.
+        void createOwnOrder(const drogon::HttpRequestPtr &req,
+                            std::function<void(const drogon::HttpResponsePtr &)> &&callback) const;
         void getOneAdmin(const drogon::HttpRequestPtr &req,
                          std::function<void(const drogon::HttpResponsePtr &)> &&callback,
                          std::string &&) const;
