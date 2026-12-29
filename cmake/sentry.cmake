@@ -7,7 +7,7 @@ if(DEFINED ENV{SENTRY_DSN})
     CPMAddPackage(
         NAME sentry
         GITHUB_REPOSITORY getsentry/sentry-native
-        GIT_TAG 0.13.0
+        GIT_TAG 0.17.8
         OPTIONS "SENTRY_BACKEND=${SENTRY_BACKEND}"
     )
     target_link_libraries(${PROJECT_NAME} PRIVATE sentry)
