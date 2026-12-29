@@ -12,12 +12,12 @@
 
 namespace {
     using Parameters = std::vector<std::pair<std::string, std::string>>;
-    using Handler =
-        std::function<void(const drogon::HttpRequestPtr &, std::function<void(const drogon::HttpResponsePtr &)> &&)>;
+    using Callback = std::function<void(const drogon::HttpResponsePtr &)>;
+    using Handler = std::function<void(const drogon::HttpRequestPtr &, Callback &&)>;
 
     template<class Controller>
     Handler listOf(const Controller &controller) {
-        return [&controller](const auto &req, auto &&callback) {
+        return [&controller](const auto &req, Callback &&callback) {
             controller.getList(req, std::move(callback));
         };
     }
@@ -83,7 +83,7 @@ TEST(IdsFilterTest, Addresses) {
 
 TEST(IdsFilterTest, Orders) {
     const api::v1::Order controller;
-    expectSelectsByIds([&controller](const auto &req, auto &&callback) {
+    expectSelectsByIds([&controller](const auto &req, Callback &&callback) {
         controller.getListAdmin(req, std::move(callback));
     });
 }
@@ -91,7 +91,7 @@ TEST(IdsFilterTest, Orders) {
 TEST(IdsFilterTest, InvalidValueIsRejected) {
     const api::v1::ShippingProfile profiles;
     const api::v1::Order orders;
-    const Handler ordersList = [&orders](const auto &req, auto &&callback) {
+    const Handler ordersList = [&orders](const auto &req, Callback &&callback) {
         orders.getListAdmin(req, std::move(callback));
     };
     for(const auto *const value: {"", "abc", "1,", ",1", "1,,2", "0", "-1", "1 ", "1.5", "99999999999", "1) OR (1=1"}) {
