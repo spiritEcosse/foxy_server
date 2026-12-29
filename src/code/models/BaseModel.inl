@@ -217,6 +217,12 @@ namespace api::v1 {
                 qsCount.filter(it->second, value);
             }
         }
+
+        if(const auto ids = params.find("ids"); ids != params.end()) {
+            const auto values = parseIds(ids->second);
+            qs.filter(WhereClause::in(&BaseModel::Field::id, values));
+            qsCount.filter(WhereClause::in(&BaseModel::Field::id, values));
+        }
     }
 
 }

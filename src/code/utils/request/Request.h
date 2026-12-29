@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <charconv>
 #include <string_view>
+#include <vector>
+#include <ranges>
 
 inline constexpr int maxPageSize = 100;
 
@@ -21,4 +23,16 @@ inline int parsePage(std::string_view input) {
 inline int parseLimit(std::string_view input, int defaultLimit) {
     const int limit = parseId(input);
     return limit ? std::min(limit, maxPageSize) : defaultLimit;
+}
+
+// Comma-separated record ids; empty when any part of the input is not an id.
+inline std::vector<int> parseIds(std::string_view input) {
+    std::vector<int> ids;
+    for(const auto part: input | std::views::split(',')) {
+        const int id = parseId(std::string_view(part.begin(), part.end()));
+        if(!id)
+            return {};
+        ids.push_back(id);
+    }
+    return ids;
 }

@@ -2,6 +2,7 @@
 
 #include <unordered_map>
 #include "models/BaseModelImpl.h"
+#include "utils/request/Request.h"
 #include <algorithm>
 
 namespace api::v1 {
