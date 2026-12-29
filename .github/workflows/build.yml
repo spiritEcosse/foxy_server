@@ -124,10 +124,35 @@ jobs:
           IMAGE_TAG: ${{ needs.build.outputs.tag }}
         run: ./scripts/ci-test.sh "${{ matrix.preset }}" "ghcr.io/shevchenkcoigor/foxy_server_build:${IMAGE_TAG}"
 
+  # SonarCloud does not analyze merge queue branches, so it cannot be a required check itself.
+  # CI gate waits for its verdict on the pull request instead.
+  sonar:
+    name: Sonar gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      checks: read
+    steps:
+      - name: Wait for the SonarCloud verdict
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          query='[.check_runs[] | select(.app.slug == "sonarqubecloud" and .name == "SonarCloud Code Analysis")][0]
+                 | select(.status == "completed") | .conclusion'
+          while true; do
+            verdict=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs?per_page=100" --jq "$query") || verdict=
+            [ -z "$verdict" ] || break
+            sleep 20
+          done
+          echo "SonarCloud: $verdict"
+          [ "$verdict" = success ]
+
   ci-gate:
     name: CI gate
     if: always()
-    needs: [build, test]
+    needs: [build, test, sonar]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
