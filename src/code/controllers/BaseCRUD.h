@@ -4,6 +4,7 @@
 
 #include <drogon/drogon.h>
 #include "utils/request/Request.h"
+#include <fmt/format.h>
 #include "sentry_catcher/sentryHelper.h"
 
 namespace api::v1 {
