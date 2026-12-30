@@ -44,8 +44,7 @@ protected:
                                      "if [ -n \"$STUB_CLAUDE_FAIL\" ]; then echo \"boom\" 1>&2; exit 1; fi\n"
                                      "if [ -n \"$STUB_CLAUDE_GARBAGE\" ]; then echo \"not json\"; exit 0; fi\n"
                                      "cat <<'EOF'\n"
-                                     "{\"title\":\"t\",\"description\":\"d\",\"meta_description\":\"m\","
-                                     "\"tags\":[{\"title\":\"X\",\"social_media\":[\"Instagram\"]}]}\n"
+                                     "{\"title\":\"t\",\"description\":\"d\",\"meta_description\":\"m\"}\n"
                                      "EOF\n";
         // Owner rwx; no permissions for group/others (S2612).
         ::chmod(scriptPath.c_str(), S_IRWXU);
@@ -145,10 +144,18 @@ TEST_F(AiAnalyzeImageTest, Analyze200) {
         EXPECT_EQ((*json)["title"].asString(), "t");
         EXPECT_EQ((*json)["description"].asString(), "d");
         EXPECT_EQ((*json)["meta_description"].asString(), "m");
-        ASSERT_TRUE((*json)["tags"].isArray());
-        ASSERT_EQ((*json)["tags"].size(), 1u);
-        EXPECT_EQ((*json)["tags"][0]["title"].asString(), "X");
     });
+}
+
+TEST_F(AiAnalyzeImageTest, PromptAsksForNoTagsOrSocialNetworks) {
+    const std::string prompt = promptFor(validBody());
+    ASSERT_FALSE(prompt.empty());
+    for(const auto *const word:
+        {"tags", "social", "Instagram", "Pinterest", "Twitter", "Facebook", "TikTok", "YouTube"}) {
+        EXPECT_EQ(prompt.find(word), std::string::npos) << word;
+    }
+    // The shape shown to the model has to stay valid JSON.
+    EXPECT_EQ(prompt.find(",\n}"), std::string::npos);
 }
 
 TEST_F(AiAnalyzeImageTest, MissingImage400) {

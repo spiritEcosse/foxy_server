@@ -60,9 +60,6 @@ Logs are at `/tmp/foxy_server.log`.
 |---|---|---|
 | `FOXY_CLIENT` | Yes | Allowed CORS origin for the client app |
 | `FOXY_ADMIN` | Yes | Allowed CORS origin for the admin app |
-| `PINTEREST_*` | No | Pinterest API credentials |
-| `YOUTUBE_*` | No | YouTube API credentials |
-| `TWITTER_*` | No | Twitter API credentials |
 | `APP_CLOUD_NAME` | Yes | S3-compatible storage hostname |
 | `APP_BUCKET_HOST` | Yes | S3 bucket host |
 

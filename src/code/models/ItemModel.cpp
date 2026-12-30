@@ -4,7 +4,6 @@
 #include "models/ShippingProfileModel.h"
 #include "models/BasketItemModel.h"
 #include "orm/QuerySet.h"
-#include "models/SocialMediaModel.h"
 #include "utils/db/StringUtils.h"
 #include "utils/config.h"
 #include <fmt/format.h>

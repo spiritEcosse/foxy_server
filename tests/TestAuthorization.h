@@ -94,13 +94,12 @@ public:
         return resp ? resp->getStatusCode() : drogon::kUnknown;
     }
 
-    // Every registered admin route, except the two that are called without a token.
+    // Every registered admin route.
     void forEachAdminRoute(const std::string &token, const drogon::HttpStatusCode expected) {
         const std::regex placeholder(R"(\{[^}]*\}|\(\[\^/\]\*\))");
         int checked = 0;
         for(const auto &[pattern, method, description]: drogon::app().getHandlersInfo()) {
-            if(!pattern.contains("/admin") || method == drogon::Options || pattern.contains("google_login") ||
-               pattern.contains("oauth/callback") || pattern.contains("admin/publish"))
+            if(!pattern.contains("/admin") || method == drogon::Options || pattern.contains("google_login"))
                 continue;
             const auto path = std::regex_replace(pattern, placeholder, "1");
             EXPECT_EQ(send(method, path, token), expected) << method << " " << path;

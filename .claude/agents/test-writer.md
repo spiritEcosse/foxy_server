@@ -37,7 +37,7 @@ class FooControllerTest : public BaseTestClass<FooControllerTest, api::v1::Foo> 
         getOneValues["id"] = 1;
         getOneValues["bar"] = "Fixture Bar Value";
         getOneValues["enabled"] = true;
-        // Include nested objects (media, tags, etc.) if the endpoint returns them
+        // Include nested objects (media, etc.) if the endpoint returns them
     }
 
     void setupGetListValues() override {

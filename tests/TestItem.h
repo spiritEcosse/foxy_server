@@ -91,17 +91,6 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         getOneAdminValues["slug"] = "item1";
         getOneAdminValues["title"] = "Item1";
 
-        Json::Value tagItem;
-        tagItem["id"] = 1;
-        tagItem["title"] = "Tag1";
-        Json::Value socialMedia = Json::arrayValue;
-        socialMedia.append("Facebook");
-        tagItem["social_media"] = socialMedia;
-
-        Json::Value tags = Json::arrayValue;
-        tags.append(tagItem);
-        getOneAdminValues["tags"] = tags;
-
         Json::Value mediaEntry1;
         mediaEntry1["id"] = 1;
         mediaEntry1["type"] = "image";
@@ -120,6 +109,25 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         media.append(mediaEntry1);
         media.append(mediaEntry2);
         getOneAdminValues["media"] = media;
+    }
+
+public:
+    // checkJsonValue ignores keys it does not expect, so a removed key needs its own check.
+    void testGetOneAdminHasNoTags() {
+        auto promise = std::make_shared<std::promise<Json::Value>>();
+        auto response = promise->get_future();
+        drogon::app().getLoop()->queueInLoop([this, promise]() {
+            controller.getOneAdmin(
+                *reqPtr,
+                [promise](const drogon::HttpResponsePtr &resp) {
+                    const auto json = resp->getJsonObject();
+                    promise->set_value(json ? *json : Json::Value());
+                },
+                "1");
+        });
+        const Json::Value item = response.get();
+        ASSERT_TRUE(item.isMember("media"));
+        EXPECT_FALSE(item.isMember("tags"));
     }
 };
 
@@ -157,6 +165,10 @@ TEST_F(ItemControllerTest, GetOne404) {
 
 TEST_F(ItemControllerTest, GetOneAdmin200) {
     testGetOneAdmin200();
+}
+
+TEST_F(ItemControllerTest, GetOneAdminHasNoTags) {
+    testGetOneAdminHasNoTags();
 }
 
 TEST_F(ItemControllerTest, testDeleteItems) {

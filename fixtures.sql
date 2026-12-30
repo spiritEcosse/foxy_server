@@ -1,7 +1,5 @@
 DO
 $$
-    DECLARE
-        twitter_title CONSTANT text := 'Twitter';
     BEGIN
 
         -- Mock data for country
@@ -72,21 +70,6 @@ $$
         INSERT INTO "financial_details" (tax_rate, gateway, gateway_merchant_id, merchant_id, merchant_name)
         VALUES (15.00, 'PayPal', 'merchant123', 'merchant001', 'Merchant One'),
                (10.00, 'Stripe', 'merchant456', 'merchant002', 'Merchant Two');
-
-        INSERT INTO tag (title, social_media, item_id)
-        VALUES ('Tag1', ARRAY ['Facebook']::social_media_type[], 1),
-               ('Tag2', ARRAY [twitter_title, 'Facebook']::social_media_type[], 2);
-
-        INSERT INTO social_media (title, item_id, external_id)
-        VALUES ('YouTube', 1, 100),
-               (twitter_title::social_media_type, 2, 20000),
-               ('Pinterest', 1, 30000),
-               (twitter_title::social_media_type, 1, 40000);
-
--- Mock data for pinterest_token
-        INSERT INTO pinterest_token (access_token, access_token_expires_at, refresh_token, refresh_token_expires_at, scope)
-        VALUES ('fixture_access_token', '2099-01-01 00:00:00+00', 'fixture_refresh_token', '2099-12-31 00:00:00+00',
-                'pins:read,pins:write,user_accounts:read,boards:read,boards:write');
 
 -- Mock data for collection
         INSERT INTO collection (title, slug, description, meta_description, enabled)

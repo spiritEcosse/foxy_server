@@ -84,33 +84,6 @@ $$
             FOREIGN KEY (shipping_profile_id) REFERENCES shipping_profile (id) ON DELETE CASCADE
         );
 
-        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'social_media_type') THEN
-            CREATE TYPE social_media_type AS ENUM
-                (
-                    'Facebook',
-                    'Twitter',
-                    'Instagram',
-                    'Pinterest',
-                    'Quora',
-                    'YouTube',
-                    'LinkedIn',
-                    'TikTok',
-                    'Snapchat'
-                    );
-        END IF;
-
-        CREATE TABLE IF NOT EXISTS tag
-        (
-            id           SERIAL PRIMARY KEY,
-            title        VARCHAR(255) NOT NULL,
-            social_media social_media_type[],
-            item_id      INT          NOT NULL,
-            created_at   TIMESTAMP    NOT NULL DEFAULT NOW(),
-            updated_at   TIMESTAMP    NOT NULL DEFAULT NOW(),
-            UNIQUE (title, item_id),
-            FOREIGN KEY (item_id) REFERENCES item (id) ON DELETE CASCADE
-        );
-
         CREATE TABLE IF NOT EXISTS shipping_rate
         (
             id                  SERIAL PRIMARY KEY,
@@ -250,17 +223,6 @@ $$
             FOREIGN KEY (address_id) REFERENCES address (id) ON DELETE SET NULL
         );
 
-        CREATE TABLE IF NOT EXISTS social_media
-        (
-            id          SERIAL PRIMARY KEY,
-            title       social_media_type NOT NULL,
-            item_id     INT               NOT NULL,
-            external_id VARCHAR(255)      NOT NULL,
-            created_at  TIMESTAMP         NOT NULL DEFAULT NOW(),
-            updated_at  TIMESTAMP         NOT NULL DEFAULT NOW(),
-            FOREIGN KEY (item_id) REFERENCES item (id) ON DELETE CASCADE
-        );
-
         CREATE TABLE IF NOT EXISTS "financial_details"
         (
             id                  SERIAL PRIMARY KEY,
@@ -281,9 +243,7 @@ $$
         CREATE INDEX IF NOT EXISTS idx_item_updated_at ON item (updated_at);
         CREATE INDEX IF NOT EXISTS idx_item_enabled ON item (enabled);
         CREATE INDEX IF NOT EXISTS idx_order_status ON "order" (status);
-        CREATE INDEX IF NOT EXISTS idx_item_id ON social_media (item_id);
         CREATE INDEX IF NOT EXISTS idx_item_id_media ON media (item_id);
-        CREATE INDEX IF NOT EXISTS idx_item_id_tag ON tag (item_id);
         CREATE INDEX IF NOT EXISTS idx_item_media ON media (item_id, type);
 
         DROP TRIGGER IF EXISTS set_timestamp ON "item";
@@ -377,36 +337,11 @@ $$
             FOR EACH ROW
         EXECUTE PROCEDURE trigger_set_timestamp();
 
-        DROP TRIGGER IF EXISTS set_timestamp ON "tag";
-        CREATE TRIGGER set_timestamp
-            BEFORE UPDATE
-            ON "tag"
-            FOR EACH ROW
-        EXECUTE PROCEDURE trigger_set_timestamp();
-
         CREATE OR REPLACE FUNCTION format_src(src TEXT, cloud_name TEXT)
             RETURNS TEXT AS
         $body$
         BEGIN
             RETURN 'https://' || cloud_name || '/' || src;
-        END;
-        $body$
-            LANGUAGE plpgsql;
-
-        CREATE OR REPLACE FUNCTION format_social_url(external_id TEXT, social_media_title TEXT)
-            RETURNS TEXT AS
-        $body$
-        DECLARE
-            base_url TEXT;
-        BEGIN
-            CASE social_media_title
-                WHEN 'Twitter' THEN base_url := 'https://x.com/faithfishart/status/';
-                WHEN 'YouTube' THEN base_url := 'https://www.youtube.com/watch?v=';
-                WHEN 'Pinterest' THEN base_url := 'https://pinterest.com/pin/';
-                ELSE base_url := ''; -- Default or error case
-                END CASE;
-
-            RETURN base_url || external_id;
         END;
         $body$
             LANGUAGE plpgsql;
