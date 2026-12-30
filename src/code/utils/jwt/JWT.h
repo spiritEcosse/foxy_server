@@ -27,6 +27,8 @@ namespace api::utils::jwt {
         static void setTokenInfoFetcher(TokenInfoFetcher fetcher);
         // True when the token was issued to the admin application.
         [[nodiscard]] static bool isAdminAudience(const std::string &audience);
+        // True when the token was issued to the storefront.
+        [[nodiscard]] static bool isStorefrontAudience(const std::string &audience);
         static void verifyGoogleToken(const std::string &token, VerifyHandler done);
     };
 }

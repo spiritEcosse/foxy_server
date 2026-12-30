@@ -22,7 +22,7 @@ public:
                 auto *const loop = trantor::EventLoop::getEventLoopOfCurrentThread();
                 heldAnswer = [loop, done] {
                     loop->queueInLoop([done] {
-                        done(googleAnswer("user-token"));
+                        done(googleAnswer("shopper-token"));
                     });
                 };
                 return held.set_value();
@@ -35,10 +35,10 @@ public:
         cpr::Response response;
         if(token == "unreachable-token")
             return response;
-        // "storefront-token" belongs to an administrator, "shopper-token" to an ordinary user;
-        // both are issued to the storefront, the other tokens to the admin application.
+        // "storefront-token" belongs to an administrator, "shopper-token" to an ordinary user and
+        // "stranger-token" to nobody; they are issued to the storefront, the others to the admin application.
         const bool admin = token == "admin-token" || token == "storefront-token";
-        const bool storefront = token == "storefront-token" || token == "shopper-token";
+        const bool storefront = token == "storefront-token" || token == "shopper-token" || token == "stranger-token";
         const auto *const audience = token == "foreign-token" ? "someone-else"
                                      : storefront             ? "test-client"
                                                               : "test-admin-client";
@@ -108,6 +108,22 @@ public:
         EXPECT_GT(checked, 40);
     }
 
+    // Every registered route outside the admin ones that asks for a token.
+    void forEachStorefrontRoute(const std::string &token, const drogon::HttpStatusCode expected) {
+        const std::regex placeholder(R"(\{[^}]*\}|\(\[\^/\]\*\))");
+        int checked = 0;
+        for(const auto &[pattern, method, description]: drogon::app().getHandlersInfo()) {
+            if(pattern.contains("/admin") || method == drogon::Options || pattern.contains("google_login"))
+                continue;
+            const auto path = std::regex_replace(pattern, placeholder, "1");
+            if(send(method, path, "foreign-token") != drogon::k401Unauthorized)
+                continue;
+            EXPECT_EQ(send(method, path, token), expected) << method << " " << path;
+            ++checked;
+        }
+        EXPECT_GE(checked, 15);
+    }
+
     drogon::HttpClientPtr client;
 };
 
@@ -131,8 +147,8 @@ TEST_F(AuthorizationTest, AdminIsAllowed) {
     EXPECT_EQ(send(drogon::Get, "/api/v1/country/admin", "admin-token"), drogon::k200OK);
 }
 
-TEST_F(AuthorizationTest, UserRouteAcceptsNonAdmin) {
-    EXPECT_EQ(send(drogon::Get, "/api/v1/address", "user-token"), drogon::k200OK);
+TEST_F(AuthorizationTest, StorefrontRoutesRejectAdminApplicationToken) {
+    forEachStorefrontRoute("admin-token", drogon::k403Forbidden);
 }
 
 TEST_F(AuthorizationTest, AdminRoutesRejectStorefrontTokenOfAdministrator) {
@@ -156,6 +172,19 @@ TEST_F(AuthorizationTest, AdminLoginRejectsStorefrontToken) {
     EXPECT_EQ(resp->getStatusCode(), drogon::k403Forbidden);
 }
 
+TEST_F(AuthorizationTest, StorefrontLoginRejectsAdminApplicationToken) {
+    const auto req = drogon::HttpRequest::newHttpJsonRequest([] {
+        Json::Value body;
+        body["credentials"] = "admin-token";
+        return body;
+    }());
+    req->setMethod(drogon::Post);
+    req->setPath("/api/v1/auth/google_login");
+    const auto [result, resp] = client->sendRequest(req, 10);
+    ASSERT_EQ(result, drogon::ReqResult::Ok);
+    EXPECT_EQ(resp->getStatusCode(), drogon::k403Forbidden);
+}
+
 TEST_F(AuthorizationTest, SlowGoogleDoesNotBlockOtherRequests) {
     held = {};
     auto other = drogon::HttpClient::newHttpClient("http://127.0.0.1:18080", drogon::app().getLoop());
@@ -168,7 +197,7 @@ TEST_F(AuthorizationTest, SlowGoogleDoesNotBlockOtherRequests) {
     });
     ASSERT_EQ(held.get_future().wait_for(std::chrono::seconds(5)), std::future_status::ready);
 
-    EXPECT_EQ(send(drogon::Get, "/api/v1/address", "user-token"), drogon::k200OK);
+    EXPECT_EQ(send(drogon::Get, "/api/v1/address", "shopper-token"), drogon::k200OK);
 
     heldAnswer();
     EXPECT_EQ(answered.get_future().get(), drogon::k200OK);

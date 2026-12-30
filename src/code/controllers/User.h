@@ -15,12 +15,14 @@ namespace api::v1 {
                    drogon::Get,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(User::deleteOwnItem,
                    "{1}",
                    drogon::Delete,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(User::getOne,
                    "admin/{1}",

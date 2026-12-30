@@ -9,7 +9,12 @@ namespace api::v1 {
                                    public BaseCRUD<FinancialDetailsModel, FinancialDetails> {
     public:
         METHOD_LIST_BEGIN
-        METHOD_ADD(FinancialDetails::getList, "", drogon::Get, drogon::Options, "api::v1::filters::JwtGoogleFilter");
+        METHOD_ADD(FinancialDetails::getList,
+                   "",
+                   drogon::Get,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter");
         METHOD_ADD(FinancialDetails::getOne,
                    "admin/{1}",
                    drogon::Get,
