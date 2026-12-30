@@ -70,8 +70,8 @@ $$
 
 -- Mock data for financial_details
         INSERT INTO "financial_details" (tax_rate, gateway, gateway_merchant_id, merchant_id, merchant_name)
-        VALUES (15.00, 'PayPal', 'merchant123', 'merchant001', 'Merchant One'),
-               (10.00, 'Stripe', 'merchant456', 'merchant002', 'Merchant Two');
+        VALUES (0.15, 'PayPal', 'merchant123', 'merchant001', 'Merchant One'),
+               (0.10, 'Stripe', 'merchant456', 'merchant002', 'Merchant Two');
 
         INSERT INTO tag (title, social_media, item_id)
         VALUES ('Tag1', ARRAY ['Facebook']::social_media_type[], 1),
