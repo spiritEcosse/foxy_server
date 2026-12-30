@@ -25,7 +25,7 @@ push to dev  → build → push image :dev  → deploy foxy-dev  (dev)
 | `DEPLOY_USER` | SSH user on the production server |
 | `FOXY_CLIENT` | Allowed CORS origin (client app) |
 | `FOXY_ADMIN` | Allowed CORS origin (admin app) |
-| `FOXY_GOOGLE_CLIENT_IDS` | Google OAuth client IDs of the storefront, comma-separated |
+| `FOXY_GOOGLE_CLIENT_IDS` | Google OAuth client IDs of the storefront, comma-separated; storefront routes accept only these |
 | `FOXY_GOOGLE_ADMIN_CLIENT_IDS` | Google OAuth client IDs of the admin app, comma-separated; admin routes accept only these |
 | `APP_CLOUD_NAME` | Cloudinary cloud name |
 | `APP_BUCKET_HOST` | Storage bucket host |

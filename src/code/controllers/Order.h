@@ -19,18 +19,21 @@ namespace api::v1 {
                    drogon::Post,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Order::getOwnList,
                    "",
                    drogon::Get,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Order::getOwnOne,
                    "{1}",
                    drogon::Get,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Order::getOneAdmin,
                    "admin/{1}",

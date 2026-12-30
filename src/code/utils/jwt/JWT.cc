@@ -34,6 +34,10 @@ bool JWT::isAdminAudience(const std::string &audience) {
     return isListedIn("FOXY_GOOGLE_ADMIN_CLIENT_IDS", audience);
 }
 
+bool JWT::isStorefrontAudience(const std::string &audience) {
+    return isListedIn("FOXY_GOOGLE_CLIENT_IDS", audience);
+}
+
 JWT::TokenInfoFetcher JWT::httpTokenInfoFetcher(std::string host, const double timeoutSeconds) {
     return [host = std::move(host), timeoutSeconds](const std::string &token, TokenInfoHandler done) {
         const auto request = HttpRequest::newHttpRequest();
@@ -76,7 +80,7 @@ void JWT::verifyGoogleToken(const std::string &token, VerifyHandler done) {
         if(!jsonResponse.isObject())
             return done(rejected(k401Unauthorized, "Token is not accepted"));
         const auto audience = jsonResponse["aud"].asString();
-        if((!isListedIn("FOXY_GOOGLE_CLIENT_IDS", audience) && !isAdminAudience(audience)) ||
+        if((!isStorefrontAudience(audience) && !isAdminAudience(audience)) ||
            jsonResponse["email_verified"].asString() != "true" || jsonResponse["email"].asString().empty())
             return done(rejected(k401Unauthorized, "Token is not accepted"));
         done(std::move(jsonResponse));

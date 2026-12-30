@@ -17,18 +17,21 @@ namespace api::v1 {
                    drogon::Post,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Address::updateOwnItem,
                    "{1}",
                    drogon::Put,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Address::getOwnList,
                    "",
                    drogon::Get,
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
         METHOD_ADD(Address::getOne,
                    "admin/{1}",
