@@ -29,6 +29,6 @@ TEST_F(PgHostTest, LeavesTheSocketToLibpqWhenPgHostIsUnset) {
 }
 
 TEST_F(PgHostTest, ReadsPgHost) {
-    setenv("PGHOST", "/tmp", 1);
-    EXPECT_EQ(api::v1::getPgHost(), "/tmp");
+    setenv("PGHOST", "/pgsock", 1);
+    EXPECT_EQ(api::v1::getPgHost(), "/pgsock");
 }
