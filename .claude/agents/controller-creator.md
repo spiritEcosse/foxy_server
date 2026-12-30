@@ -79,7 +79,6 @@ namespace api::v1 {
 - Admin-only routes go under the `admin` sub-path with `JwtGoogleFilter`
 - If a model needs both public and admin views (like Item), add separate `getListAdmin`/`getOneAdmin` methods
 - For auth-required non-admin routes (user's own resources), use `JwtGoogleFilter` without `admin` prefix
-- The `LocalRun` filter restricts endpoints to localhost only (for internal tools like social media publishing)
 - Register the new controller's `.cc` in `src/CMakeLists.txt` if there's an explicit file list
 
 ## Before creating

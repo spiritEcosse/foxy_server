@@ -8,7 +8,7 @@ namespace api::v1 {
         // Class-scope statics with dynamic init force this TU to emit a
         // _GLOBAL__sub_I_ initializer, which also constructs the inherited
         // HttpController<T>::registrator_ — without it, the route 404s
-        // (see commit 2afed0c and PinterestOAuth pattern).
+        // (see commit 2afed0c).
         static inline WorkerThreads workers{};
 
     public:

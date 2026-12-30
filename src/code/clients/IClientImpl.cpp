@@ -1,32 +1,10 @@
 #include "clients/IClientImpl.h"
-#include "fmt/format.h"
-#include <fmt/ranges.h>
-#include <ranges>
-#include <string>
-#include <random>
-#include <openssl/buffer.h>
-#include <openssl/hmac.h>
-#include <map>
-#include <drogon/drogon.h>
-#include "utils/exceptions/HttpException.h"
-#include <functional>
+#include "sentry_catcher/sentryHelper.h"
+
+#include <fmt/format.h>
+#include <json/reader.h>
 
 namespace api::v1 {
-    bool IClientImpl::fieldIsMember(const std::string_view& field,
-                                    const cpr::Response& response,
-                                    const Json::Value& jsonResponse) {
-        if(!jsonResponse.isMember(std::string(field))) {
-            sentryHelper(
-                std::runtime_error(fmt::format("No data or id in PostType to post. Url: {}, Status: {}, Response: {}.",
-                                               response.url.str(),
-                                               response.status_code,
-                                               response.text)),
-                "IClientImpl::fieldIsMember");
-            return false;
-        }
-        return true;
-    }
-
     bool IClientImpl::parseJson(const cpr::Response& response, Json::Value& jsonResponse) {
         if(Json::Reader reader; !reader.parse(response.text, jsonResponse)) {
             sentryHelper(std::runtime_error(fmt::format("JSON parsing error: {}. Url: {}, Status: {}, Response: {}.",
@@ -35,26 +13,6 @@ namespace api::v1 {
                                                         response.status_code,
                                                         response.text)),
                          "IClientImpl::parseJson");
-            return false;
-        }
-        return true;
-    }
-
-    bool IClientImpl::checkResponses(const std::vector<cpr::Response>& responses, int status_code) {
-        if(!std::ranges::all_of(responses, [status_code](const cpr::Response& response) {
-               return response.status_code == status_code;
-           })) {
-            auto errorMessages = responses | std::views::transform([status_code](const cpr::Response& response) {
-                                     return response.status_code != status_code
-                                                ? fmt::format("Url: {}, Status: {}, Response: {}\n",
-                                                              response.url.str(),
-                                                              response.status_code,
-                                                              response.text)
-                                                : "";
-                                 }) |
-                                 std::ranges::to<std::vector>();
-            sentryHelper(std::runtime_error(fmt::format("{}", fmt::join(errorMessages, ""))),
-                         "IClientImpl::checkResponses");
             return false;
         }
         return true;
@@ -72,47 +30,4 @@ namespace api::v1 {
         }
         return escaped;
     }
-
-    std::string IClientImpl::calculateOAuthSignature(const std::string_view httpMethod,
-                                                     const std::string_view url,
-                                                     const std::map<std::string, std::string, std::less<>>& params,
-                                                     const std::string_view consumerSecret,
-                                                     const std::string_view tokenSecret) {
-        auto encodedParams = params | std::views::transform([](const auto& pair) {
-                                 return fmt::format("{}={}", urlEncode(pair.first), urlEncode(pair.second));
-                             }) |
-                             std::ranges::to<std::vector>();
-        const std::string paramString = fmt::to_string(fmt::join(encodedParams, "&"));
-
-        const std::string signatureBaseString =
-            fmt::format("{}&{}&{}", urlEncode(httpMethod), urlEncode(url), urlEncode(paramString));
-
-        const std::string signingKey = fmt::format("{}&{}", urlEncode(consumerSecret), urlEncode(tokenSecret));
-
-        unsigned int digest_len;
-        const unsigned char* digest = HMAC(EVP_sha1(),
-                                           signingKey.c_str(),
-                                           static_cast<int>(signingKey.size()),
-                                           reinterpret_cast<const unsigned char*>(signatureBaseString.c_str()),
-                                           signatureBaseString.length(),
-                                           nullptr,
-                                           &digest_len);
-
-        BIO* bmem = BIO_new(BIO_s_mem());
-        BIO* b64 = BIO_new(BIO_f_base64());
-        bmem = BIO_push(b64, bmem);
-
-        BIO_write(bmem, digest, static_cast<int>(digest_len));
-        BIO_flush(bmem);
-
-        BUF_MEM* bptr;
-        BIO_get_mem_ptr(bmem, &bptr);
-
-        std::string oauthSignature(bptr->data, bptr->length - 1);
-
-        BIO_free_all(bmem);
-
-        return oauthSignature;
-    }
-
 }

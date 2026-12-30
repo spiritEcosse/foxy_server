@@ -32,28 +32,15 @@ namespace {
     // targets inline. PREFIX ends just after the JSON shape's opening brace;
     // SUFFIX begins right after the meta_description line.
     constexpr std::string_view PROMPT_PREFIX =
-        R"(You are an assistant that generates social-media-ready metadata for product images.
+        R"(You are an assistant that generates metadata for product images.
 
 Look at the attached image and return ONLY a JSON object (no prose, no markdown) with this exact shape:
 {
 )";
 
     constexpr std::string_view PROMPT_SUFFIX =
-        R"(  "tags": [
-    { "title": "<TagName>", "social_media": ["Instagram","Pinterest","Twitter","Facebook","TikTok","YouTube"] }
-  ]
-}
+        R"(}
 
-Tag rules per platform:
-- Instagram: up to 30 tags total may include Instagram in social_media
-- Pinterest: 5-7 tags may include Pinterest
-- Twitter: 3-5 tags may include Twitter
-- Facebook: 5-10 tags may include Facebook
-- TikTok: 3-8 tags may include TikTok
-- YouTube: 5-15 tags may include YouTube
-
-A single tag can be reused for multiple platforms (list every platform it suits in its social_media array).
-Tag titles must be a single CamelCase or PascalCase word without spaces or punctuation.
 Return strictly valid JSON. Do not wrap in code fences.)";
 
     // Optional per-request character-count limits for the generated fields.
@@ -79,9 +66,9 @@ Return strictly valid JSON. Do not wrap in code fences.)";
                 : std::string(R"(  "description": "<2-4 sentence engaging product description>",)");
         const std::string metaDescription =
             sizes.metaDescription > 0
-                ? fmt::format(R"(  "meta_description": "<SEO meta description, approximately {} characters>",)",
+                ? fmt::format(R"(  "meta_description": "<SEO meta description, approximately {} characters>")",
                               sizes.metaDescription)
-                : std::string(R"(  "meta_description": "<SEO meta description, max 160 chars>",)");
+                : std::string(R"(  "meta_description": "<SEO meta description, max 160 chars>")");
 
         return fmt::format("{}{}\n{}\n{}\n{}", PROMPT_PREFIX, title, description, metaDescription, PROMPT_SUFFIX);
     }

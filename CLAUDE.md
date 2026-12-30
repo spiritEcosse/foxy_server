@@ -28,7 +28,7 @@ cmake --build build/release --target clang-format
 
 ## Running Locally
 
-The server needs runtime env vars for API keys and CORS origins. DB connects via unix socket with defaults (`foxy`/`foxy`).
+The server needs runtime env vars for Google client IDs, storage and CORS origins. DB connects via unix socket with defaults (`foxy`/`foxy`).
 
 Keep them in `~/.config/foxy_server/env` (`chmod 600`), one file shared by all worktrees. A `.env` in a checkout is optional and overrides it.
 
@@ -146,7 +146,7 @@ Custom query builder — not Drogon's built-in ORM:
 ### Key Directories
 - `src/code/auth/` — authentication/JWT handling
 - `src/code/filters/` — Drogon request filters
-- `src/code/clients/` — external API clients (Pinterest, YouTube, Twitter)
+- `src/code/clients/` — HTTP helpers used by JWT verification (URL encoding, JSON parsing)
 - `src/code/utils/` — database helpers, JWT, request parsing, exceptions
 - `src/code/utils/config.h` — runtime `getEnv()` utility (replaces compile-time macros)
 - `src/code/sentry_catcher/` — Sentry error tracking integration

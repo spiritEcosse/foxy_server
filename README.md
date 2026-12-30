@@ -29,18 +29,6 @@ push to dev  → build → push image :dev  → deploy foxy-dev  (dev)
 | `FOXY_GOOGLE_ADMIN_CLIENT_IDS` | Google OAuth client IDs of the admin app, comma-separated; admin routes accept only these |
 | `APP_CLOUD_NAME` | Cloudinary cloud name |
 | `APP_BUCKET_HOST` | Storage bucket host |
-| `PINTEREST_API_HOST` | Pinterest API base URL |
-| `PINTEREST_BOARD_ID` | Pinterest board ID |
-| `PINTEREST_CLIENT_ID` | Pinterest OAuth client ID |
-| `PINTEREST_CLIENT_SECRET` | Pinterest OAuth client secret |
-| `YOUTUBE_CLIENT_ID` | YouTube OAuth client ID |
-| `YOUTUBE_CLIENT_SECRET` | YouTube OAuth client secret |
-| `YOUTUBE_REFRESH_TOKEN` | YouTube refresh token |
-| `TWITTER_API_KEY` | Twitter API key |
-| `TWITTER_API_SECRET` | Twitter API secret |
-| `TWITTER_ACCESS_TOKEN` | Twitter access token |
-| `TWITTER_ACCESS_TOKEN_SECRET` | Twitter access token secret |
-| `TWITTER_BEARER_TOKEN` | Twitter bearer token |
 
 ### Rollback
 

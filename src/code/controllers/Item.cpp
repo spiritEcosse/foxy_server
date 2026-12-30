@@ -2,7 +2,6 @@
 #include "utils/request/Request.h"
 #include "orm/QuerySet.h"
 #include "models/MediaModel.h"
-#include "models/TagModel.h"
 #include "utils/config.h"
 #include <fmt/format.h>
 
@@ -68,20 +67,11 @@ void Item::getOneAdmin(const drogon::HttpRequestPtr &req,
         .functions(Function(
             fmt::format("json_agg(json_build_object({}) ORDER BY media.sort ASC)", MediaModel().fieldsJsonObject())));
 
-    QuerySet<TagModel> qsTags(0, TagModel::tableName, false);
-    qsTags.filter(&TagModel::Field::itemId, &BaseModel<ItemModel>::Field::id)
-        .functions(Function(
-            fmt::format("json_agg(json_build_object({}) ORDER BY updated_at DESC)", TagModel().fieldsJsonObject())));
-
     QuerySet<ItemModel> qsItem(ItemModel::tableName, true, true);
     qsItem.filter(&BaseModel<ItemModel>::Field::id, std::move(stringId))
         .jsonFields(addExtraQuotes(ItemModel().fieldsJsonObject()))
-        .functions(Function(addExtraQuotes(fmt::format(R"(
-        'media', COALESCE(({0}), '[]'::json),
-        'tags', COALESCE(({1}), '[]'::json)
-    )",
-                                                       qsMedia.buildSelect(),
-                                                       qsTags.buildSelect()))));
+        .functions(
+            Function(addExtraQuotes(fmt::format(R"('media', COALESCE(({}), '[]'::json))", qsMedia.buildSelect()))));
 
     executeSqlQuery(callbackPtr, qsItem.buildSelectOne());
 }
