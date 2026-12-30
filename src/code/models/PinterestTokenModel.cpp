@@ -1,5 +1,5 @@
 #include "models/PinterestTokenModel.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 using namespace api::v1;
 

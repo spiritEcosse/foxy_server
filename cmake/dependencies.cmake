@@ -49,7 +49,8 @@ set(CURL_ZSTD OFF CACHE BOOL "Disable Zstd in bundled curl" FORCE)
 CPMAddPackage(NAME cpr GITHUB_REPOSITORY libcpr/cpr GIT_TAG 1.15.1)
 
 # fmt
-CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.1.0)
+set(FMT_MODULE OFF CACHE BOOL "Do not build the C++20 module library of fmt" FORCE)
+CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.2.1)
 
 # zlib
 find_library(ZLIB_LIBRARY NAMES z)

@@ -8,7 +8,7 @@
 
 #include <future>
 #include <gtest/gtest.h>
-#include "fmt/core.h"
+#include "fmt/format.h"
 
 template<class ControllerTest, class Controller>
 class BaseTestClass : public api::v1::BaseClass, public testing::Test {

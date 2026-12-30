@@ -9,7 +9,7 @@
 #include "orm/Function.h"
 #include "orm/WhereClause.h"
 #include <ranges>
-#include <fmt/core.h>
+#include <fmt/format.h>
 #include <fmt/ranges.h>
 
 namespace api::v1 {

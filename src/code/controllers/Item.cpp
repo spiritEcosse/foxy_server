@@ -4,7 +4,7 @@
 #include "models/MediaModel.h"
 #include "models/TagModel.h"
 #include "utils/config.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 using namespace api::v1;
 using namespace drogon::orm;

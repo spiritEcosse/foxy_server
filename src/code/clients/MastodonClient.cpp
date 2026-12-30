@@ -2,7 +2,7 @@
 
 #include <sentry_catcher/sentryHelper.h>
 #include <drogon/drogon.h>
-#include <fmt/core.h>
+#include <fmt/format.h>
 #include <cpr/cpr.h>
 #include "clients/models/Tweet.h"  // must be because of it : ClientType::clientName
 #include "clients/models/Pin.h"  // must be because of it : ClientType::clientName

@@ -2,7 +2,7 @@
 
 #include <string>
 #include "utils/BaseClass.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 namespace api::v1 {
     class BaseField final : public BaseClass {

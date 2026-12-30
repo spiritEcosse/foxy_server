@@ -1,7 +1,7 @@
 #include "controllers/Page.h"
 #include "utils/request/Request.h"
 #include "models/MediaModel.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 using namespace api::v1;
 using namespace drogon::orm;

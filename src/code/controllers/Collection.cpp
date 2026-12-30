@@ -4,7 +4,7 @@
 #include "models/ItemModel.h"
 #include "models/CollectionItemModel.h"
 #include "utils/config.h"
-#include <fmt/core.h>
+#include <fmt/format.h>
 
 using namespace api::v1;
 using namespace drogon::orm;
