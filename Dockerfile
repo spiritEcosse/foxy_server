@@ -22,7 +22,6 @@ RUN apt-get update && \
         curl \
     && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone \
     && rm -rf /var/lib/apt/lists/* \
-    && curl -sSf https://atlasgo.sh | sh \
     && curl -fsSL https://claude.ai/install.sh | bash \
     && ln -s /root/.local/bin/claude /usr/local/bin/claude
 
@@ -32,6 +31,9 @@ RUN --mount=type=bind,from=builder,source=/usr/lib,target=/builder-lib \
     | xargs -I{} cp {} /usr/lib/ && ldconfig
 
 WORKDIR /app
+
+# The release pinned and verified in Dockerfile.build, so migrations run with the version the tests use.
+COPY --from=builder /usr/local/bin/atlas /usr/local/bin/atlas
 
 COPY --from=builder /src/build/prod/foxy_server /app/foxy_server
 COPY atlas.hcl /app/atlas.hcl
