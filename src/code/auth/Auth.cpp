@@ -35,20 +35,19 @@ void Auth::googleLogin(const drogon::HttpRequestPtr &request,
         return;
     }
 
-    auto tokenResult = filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials, callbackPtr);
+    filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials,
+                                                    callbackPtr,
+                                                    [this, callbackPtr](const Json::Value &tokenInfo) {
+                                                        UserModel item(tokenInfo, true);
+                                                        if(!item.missingFields.empty()) {
+                                                            auto resp = drogon::HttpResponse::newHttpJsonResponse(
+                                                                std::move(item.missingFields));
+                                                            resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
+                                                            return (*callbackPtr)(resp);
+                                                        }
 
-    if(!tokenResult) {
-        return;
-    }
-
-    UserModel item(*tokenResult, true);
-    if(!item.missingFields.empty()) {
-        auto resp = drogon::HttpResponse::newHttpJsonResponse(std::move(item.missingFields));
-        resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
-        return (*callbackPtr)(resp);
-    }
-
-    executeSqlQuery(callbackPtr, item.sqlGetOrCreateUser());
+                                                        executeSqlQuery(callbackPtr, item.sqlGetOrCreateUser());
+                                                    });
 }
 
 void Auth::googleLoginAdmin(const drogon::HttpRequestPtr &request,
@@ -59,26 +58,26 @@ void Auth::googleLoginAdmin(const drogon::HttpRequestPtr &request,
         return;
     }
 
-    auto tokenResult = filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials, callbackPtr);
+    filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials,
+                                                    callbackPtr,
+                                                    [this, callbackPtr](const Json::Value &tokenInfo) {
+                                                        if(!JWT::isAdminAudience(tokenInfo["aud"].asString())) {
+                                                            auto resp = drogon::HttpResponse::newHttpResponse();
+                                                            resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
+                                                            return (*callbackPtr)(resp);
+                                                        }
+                                                        UserModel item(tokenInfo, true);
+                                                        if(!item.missingFields.empty()) {
+                                                            auto resp = drogon::HttpResponse::newHttpResponse();
+                                                            resp->setStatusCode(
+                                                                drogon::HttpStatusCode::k401Unauthorized);
+                                                            return (*callbackPtr)(resp);
+                                                        }
 
-    if(!tokenResult) {
-        return;
-    }
-    if(!JWT::isAdminAudience((*tokenResult)["aud"].asString())) {
-        auto resp = drogon::HttpResponse::newHttpResponse();
-        resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
-        return (*callbackPtr)(resp);
-    }
-    UserModel item(*tokenResult, true);
-    if(!item.missingFields.empty()) {
-        auto resp = drogon::HttpResponse::newHttpResponse();
-        resp->setStatusCode(drogon::HttpStatusCode::k401Unauthorized);
-        return (*callbackPtr)(resp);
-    }
-
-    QuerySet<UserModel> qsUser("_user");
-    qsUser.filter(&UserModel::Field::email, item.email)
-        .jsonFields(UserModel().fieldsJsonObject())
-        .filter(&UserModel::Field::isAdmin, true);
-    executeSqlQuery(callbackPtr, qsUser.buildSelect());
+                                                        QuerySet<UserModel> qsUser("_user");
+                                                        qsUser.filter(&UserModel::Field::email, item.email)
+                                                            .jsonFields(UserModel().fieldsJsonObject())
+                                                            .filter(&UserModel::Field::isAdmin, true);
+                                                        executeSqlQuery(callbackPtr, qsUser.buildSelect());
+                                                    });
 }

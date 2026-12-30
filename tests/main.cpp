@@ -25,6 +25,7 @@
 #include "TestAuthorization.h"
 #include "TestOwnership.h"
 #include "TestLogin.h"
+#include "TestIdsFilter.h"
 #include "utils/config.h"
 #include "cors.h"
 

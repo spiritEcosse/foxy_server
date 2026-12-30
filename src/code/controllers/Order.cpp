@@ -109,10 +109,13 @@ void Order::getOneAdmin(const drogon::HttpRequestPtr &req,
 
 void Order::getListAdmin(const drogon::HttpRequestPtr &req,
                          std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
-    auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    const auto requestedLimit = listLimit(req, callback);
+    if(!requestedLimit)
+        return;
+    const int limit = *requestedLimit;
+    const int page = parsePage(req->getParameter("page"));
 
-    int page = parsePage(req->getParameter("page"));
-    int limit = parseLimit(req->getParameter("limit"), 25);
+    auto callbackPtr = std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
 
     auto qsCount = OrderModel::qsCount();
     auto qsPage = OrderModel::qsPage(page, limit);
