@@ -6,7 +6,7 @@ description: Launch and smoke-test the foxy_server C++ API server locally
 
 ## Prerequisites
 
-- PostgreSQL running on unix socket `/var/run/postgresql` with DB `foxy`, user `foxy`
+- PostgreSQL running with DB `foxy`, user `foxy`, on libpq's default unix socket (otherwise set `PGHOST`)
 - `.env` file present in project root with API keys and CORS origins
 - Debug binary built: `cmake --preset ninja-debug && cmake --build --preset ninja-debug`
 
@@ -58,6 +58,7 @@ Logs are at `/tmp/foxy_server.log`.
 
 | Variable | Required | Notes |
 |---|---|---|
+| `PGHOST` | No | PostgreSQL host or socket directory, default is libpq's own socket |
 | `FOXY_CLIENT` | Yes | Allowed CORS origin for the client app |
 | `FOXY_ADMIN` | Yes | Allowed CORS origin for the admin app |
 | `PINTEREST_*` | No | Pinterest API credentials |
