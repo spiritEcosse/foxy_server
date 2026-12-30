@@ -5,9 +5,13 @@ add_executable(${PROJECT_NAME} ${RESOURCES})
 include(GoogleTest)
 gtest_add_tests(TARGET ${PROJECT_NAME} TEST_LIST myTests_targets)
 
+# tests/main.cpp asks libpq which socket it connected to.
+find_package(PostgreSQL REQUIRED)
+
 target_link_libraries(
     ${PROJECT_NAME}
     PRIVATE drogon
+            PostgreSQL::PostgreSQL
             fmt::fmt
             cpr
             gtest

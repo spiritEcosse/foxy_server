@@ -47,7 +47,7 @@ set -a; . ~/.config/foxy_server/env; set +a
 
 ## Database
 
-Connects via PostgreSQL unix socket (`/var/run/postgresql`). Hardcoded in the binary. DB name and user are runtime:
+The server, the tests and `psql` connect through libpq's default unix socket: `/var/run/postgresql` on Debian and Ubuntu, `/tmp` with Homebrew. Set `PGHOST` for another server. `atlas` does not use libpq, so `atlas.hcl` does the same itself: `PGHOST`, else `/var/run/postgresql` if a server listens there, else `/tmp`. DB name and user are runtime:
 
 | Context | PG_DB | PG_USER |
 |---------|-------|---------|

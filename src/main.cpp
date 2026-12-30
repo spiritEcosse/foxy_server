@@ -66,7 +66,7 @@ namespace {
     void setupDb() {
         const auto pgDb = api::v1::getEnv("PG_DB", "foxy");
         const auto pgUser = api::v1::getEnv("PG_USER", "foxy");
-        app().createDbClient("postgresql", "/var/run/postgresql", 5432, pgDb, pgUser, "", 1, "", "default", true);
+        app().createDbClient("postgresql", api::v1::getPgHost(), 5432, pgDb, pgUser, "", 1, "", "default", true);
     }
 }  // namespace
 
