@@ -34,39 +34,18 @@ print_info() {
     return 0
 }
 
-# Copy environment files to worktree
-copy_env_files() {
+# Trust the worktree's .envrc, which loads ~/.config/foxy_server/env
+allow_direnv() {
     local worktree_path="$1"
-    local skip_env="$2"
 
-    # Skip if --no-env flag was used
-    if [[ "$skip_env" == "true" ]]; then
-        print_info "Skipping environment file copy (--no-env flag used)"
-        return 0
-    fi
-
-    # Copy .env if it exists
-    if [[ -f ".env" ]]; then
-        print_info "Copying .env to worktree..."
-        cp ".env" "$worktree_path/.env"
-
-        # Ensure proper permissions (readable by owner only)
-        chmod 600 "$worktree_path/.env"
-
-        print_success "Environment file copied successfully"
-        print_warning "Sensitive data copied - ensure proper handling of credentials"
-
-        # Run direnv allow in the new worktree
-        if command -v direnv &>/dev/null; then
-            print_info "Running direnv allow in worktree..."
-            (cd "$worktree_path" && direnv allow)
-            print_success "direnv allow done — env vars will auto-load on cd"
-        else
-            print_warning "direnv not installed — run 'direnv allow' manually after cd"
-        fi
+    if command -v direnv &>/dev/null; then
+        print_info "Running direnv allow in worktree..."
+        (cd "$worktree_path" && direnv allow)
+        print_success "direnv allow done — env vars will auto-load on cd"
     else
-        print_warning ".env not found - skipping environment file copy"
+        print_warning "direnv not installed — run 'direnv allow' manually after cd"
     fi
+    return 0
 }
 
 # Show usage information
@@ -74,19 +53,17 @@ show_usage() {
     echo "Git Worktree Helper"
     echo ""
     echo "Usage:"
-    echo "  $0 add <branch-name> [worktree-path] [--no-env]  Add worktree with new branch from current branch"
+    echo "  $0 add <branch-name> [worktree-path]             Add worktree with new branch from current branch"
     echo "  $0 remove <worktree-path> [--force]              Remove worktree and optionally delete branch"
     echo "  $0 list                                          List all worktrees"
     echo "  $0 help                                          Show this help"
     echo ""
     echo "Options:"
-    echo "  --no-env    Skip copying .env file to the new worktree (for add)"
     echo "  --force     Force removal of worktree even if it has modified/untracked files (for remove)"
     echo ""
     echo "Examples:"
-    echo "  $0 add feature-login                    # Creates worktree in ../feature-login with .env"
-    echo "  $0 add feature-login /tmp/feature-login # Creates worktree in /tmp/feature-login with .env"
-    echo "  $0 add feature-login --no-env           # Creates worktree without copying .env"
+    echo "  $0 add feature-login                    # Creates worktree in ../feature-login"
+    echo "  $0 add feature-login /tmp/feature-login # Creates worktree in /tmp/feature-login"
     echo "  $0 remove ../feature-login              # Removes worktree and prompts to delete branch"
     echo "  $0 remove ../feature-login --force      # Force removes worktree and prompts to delete branch"
     echo ""
@@ -106,7 +83,6 @@ check_git_repo() {
 add_worktree() {
     local branch_name="$1"
     local worktree_path="$2"
-    local skip_env="$3"
 
     if [[ -z "$branch_name" ]]; then
         print_error "Branch name is required"
@@ -143,8 +119,7 @@ add_worktree() {
     print_info "Branch: $branch_name"
     print_info "Path: $(realpath "$worktree_path")"
 
-    # Copy environment files
-    copy_env_files "$worktree_path" "$skip_env"
+    allow_direnv "$worktree_path"
 
     print_info "To switch to the worktree: cd $worktree_path"
     return 0
@@ -208,29 +183,6 @@ list_worktrees() {
     return 0
 }
 
-# Parse arguments for add command
-parse_add_args() {
-    local branch_name="$1"
-    local arg2="$2"
-    local arg3="$3"
-    local worktree_path=""
-    local skip_env="false"
-
-    # Check if arg2 is --no-env flag
-    if [[ "$arg2" == "--no-env" ]]; then
-        skip_env="true"
-    # Check if arg3 is --no-env flag
-    elif [[ "$arg3" == "--no-env" ]]; then
-        worktree_path="$arg2"
-        skip_env="true"
-    else
-        worktree_path="$arg2"
-    fi
-
-    add_worktree "$branch_name" "$worktree_path" "$skip_env"
-    return 0
-}
-
 # Parse arguments for remove command
 parse_remove_args() {
     local worktree_path="$1"
@@ -254,13 +206,12 @@ main() {
     local cmd="${1:-}"
     local arg2="$2"
     local arg3="$3"
-    local arg4="$4"
 
     check_git_repo
 
     case "${cmd}" in
         "add")
-            parse_add_args "${arg2}" "${arg3}" "${arg4}"
+            add_worktree "${arg2}" "${arg3}"
             ;;
         "remove")
             parse_remove_args "${arg2}" "${arg3}"

@@ -30,12 +30,14 @@ cmake --build build/release --target clang-format
 
 The server needs runtime env vars for API keys and CORS origins. DB connects via unix socket with defaults (`foxy`/`foxy`).
 
+Keep them in `~/.config/foxy_server/env` (`chmod 600`), one file shared by all worktrees. A `.env` in a checkout is optional and overrides it.
+
 ```bash
 # Option 1: direnv (recommended — auto-loads on cd)
-direnv allow   # once, after installing direnv
+direnv allow   # once per worktree; needs direnv and its shell hook
 
 # Option 2: manual export
-export $(grep -v '^#' .env | grep -v '^$' | xargs)
+set -a; . ~/.config/foxy_server/env; set +a
 
 # Then run
 ./build/debug/foxy_server
