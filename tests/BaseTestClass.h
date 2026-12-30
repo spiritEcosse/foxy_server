@@ -10,6 +10,11 @@
 #include <gtest/gtest.h>
 #include "fmt/format.h"
 
+// The test server listens on a port chosen by the system, so ask it which one.
+inline std::string testServerUrl() {
+    return fmt::format("http://127.0.0.1:{}", drogon::app().getListeners().front().toPort());
+}
+
 template<class ControllerTest, class Controller>
 class BaseTestClass : public api::v1::BaseClass, public testing::Test {
 public:

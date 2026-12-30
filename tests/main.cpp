@@ -45,12 +45,19 @@ public:
     void SetUp() override {
         if(!appRunning.exchange(true)) {
             const auto pgDb = api::v1::getEnv("PG_DB", "foxy_tests");
-            const auto pgUser = api::v1::getEnv("PG_USER", "foxy");
+            // The system user by default: peer authentication on the socket needs no password and no extra role.
+            const auto pgUser = api::v1::getEnv("PG_USER", std::getenv("USER"));
 
             auto runCmd = [](const std::string &cmd) {
                 if(std::system(cmd.c_str()) != 0)
                     throw DbSetupError("DB setup command failed: " + cmd);
             };
+
+            // Every worktree has its own database, so the first run has to create it.
+            runCmd(fmt::format("psql -U {0} -d postgres -Atc \"SELECT 1 FROM pg_database WHERE datname = '{1}'::name\" "
+                               "| grep -q 1 || createdb -U {0} '{1}'",
+                               pgUser,
+                               pgDb));
 
             runCmd(fmt::format("psql -U {} -d {} -c \"DROP SCHEMA public CASCADE; "
                                "DROP SCHEMA IF EXISTS atlas_schema_revisions CASCADE; "
@@ -69,16 +76,18 @@ public:
 
             drogon::app()
                 .createDbClient("postgresql", "/var/run/postgresql", 5432, pgDb, pgUser, "", 1, "", "default", true);
-            drogon::app().addListener("127.0.0.1", 18080);
+            // Port 0: the system picks a free one, see testServerUrl().
+            drogon::app().addListener("127.0.0.1", 0);
             cors::registerCorsMiddleware();
 
             auto promise = std::make_shared<std::promise<void>>();
             auto future = promise->get_future();
 
-            appThread = std::jthread([promise]() {
-                drogon::app().getLoop()->queueInLoop([promise]() {
-                    promise->set_value();
-                });
+            // Runs once the listener is open, so its port is known from here on.
+            drogon::app().registerBeginningAdvice([promise]() {
+                promise->set_value();
+            });
+            appThread = std::jthread([]() {
                 drogon::app().run();
             });
 
@@ -98,6 +107,14 @@ public:
 };
 
 ::testing::Environment *const env = ::testing::AddGlobalTestEnvironment(new DrogonTestEnvironment());
+
+// Test runs of different worktrees go on at the same time, so none of them may claim a fixed port.
+TEST(TestEnvironmentTest, ServerListensOnAPortChosenByTheSystem) {
+    const auto listeners = drogon::app().getListeners();
+    ASSERT_EQ(listeners.size(), 1U);
+    EXPECT_NE(listeners.front().toPort(), 0);
+    EXPECT_NE(listeners.front().toPort(), 18080);
+}
 
 int main(int argc, char **argv) {
     ::testing::InitGoogleTest(&argc, argv);

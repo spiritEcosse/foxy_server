@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BaseTestClass.h"
 #include "drogon/drogon.h"
 #include "drogon/HttpClient.h"
 #include "utils/jwt/JWT.h"
@@ -67,7 +68,7 @@ public:
     }
 
     void SetUp() override {
-        client = drogon::HttpClient::newHttpClient("http://127.0.0.1:18080");
+        client = drogon::HttpClient::newHttpClient(testServerUrl());
         std::promise<void> promise;
         drogon::app().getLoop()->queueInLoop([&promise]() {
             drogon::app().getFastDbClient("default")->execSqlAsync(
@@ -187,7 +188,7 @@ TEST_F(AuthorizationTest, StorefrontLoginRejectsAdminApplicationToken) {
 
 TEST_F(AuthorizationTest, SlowGoogleDoesNotBlockOtherRequests) {
     held = {};
-    auto other = drogon::HttpClient::newHttpClient("http://127.0.0.1:18080", drogon::app().getLoop());
+    auto other = drogon::HttpClient::newHttpClient(testServerUrl(), drogon::app().getLoop());
     const auto slow = drogon::HttpRequest::newHttpRequest();
     slow->setPath("/api/v1/address");
     slow->addHeader("Authorization", "Bearer slow-token");
