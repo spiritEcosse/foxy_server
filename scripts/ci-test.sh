@@ -26,7 +26,7 @@ done
 # seccomp and SYS_PTRACE: ThreadSanitizer and LeakSanitizer need them inside a container.
 docker run --rm --user "$(id -u):$(id -g)" \
     --security-opt seccomp=unconfined --cap-add SYS_PTRACE \
-    -e HOME=/tmp -e CCACHE_DIR=/src/.cache/ccache \
+    -e HOME=/tmp -e CCACHE_DIR=/src/.cache/ccache -e PG_USER=foxy \
     -v "$PWD":/src -w /src -v "$name":/var/run/postgresql \
     "$image" \
     bash -c 'cmake --preset "$1" && cmake --build --preset "$1" && ctest --preset "$1"' _ "$preset"

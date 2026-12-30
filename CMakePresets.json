@@ -81,7 +81,8 @@
       "name": "ninja-debug",
       "configurePreset": "ninja-debug",
       "output": { "outputOnFailure": true },
-      "execution": { "jobs": 1 }
+      "execution": { "jobs": 1 },
+      "environment": { "PG_DB": "foxy_tests_${sourceDirName}" }
     },
     {
       "name": "ninja-release",

@@ -57,6 +57,12 @@ Connects via PostgreSQL unix socket (`/var/run/postgresql`). Hardcoded in the bi
 
 Docker containers get `PG_DB`/`PG_USER` from `docker-compose.yml`.
 
+### Test database
+
+`ctest --preset …` uses `foxy_tests_<worktree directory>`, creates it on the first run and listens on a free port, so
+runs in different worktrees can go on at the same time. Tests connect as the system user (`PG_USER` overrides it), which
+needs `CREATEDB`. Running `foxy_tests` directly, without a preset, uses the shared `foxy_tests` database.
+
 ## Database Migrations (Atlas)
 
 Schema changes are managed with [Atlas](https://atlasgo.io) versioned migrations stored in `migrations/`.
@@ -155,7 +161,7 @@ Custom query builder — not Drogon's built-in ORM:
 - **Create pull request**: After pushing a feature branch, ALWAYS create a PR with `gh pr create --base dev` including `Closes #<N>` in the body to auto-link and auto-close the issue on merge.
 - **After creating a PR**: Wait 30 seconds, then run `sonar list issues --project shevchenkcoigor_foxy_server --pull-request <N> --format table`. If there are **zero issues** on new code, check CI jobs with `gh pr checks <PR#> --watch`. Once **both** the SonarCloud gate AND all CI jobs (ninja-debug, ninja-asan-ubsan, ninja-tsan) pass, queue the PR with `gh pr merge --auto` and wait for `MERGED` (`dev` uses a merge queue; `CI gate` includes the SonarCloud verdict). If ANY SonarCloud issues or CI failures, fix them all, push, and re-check until clean.
 - **Close issue after merge**: After merging a feature branch into `dev`, ALWAYS close the issue with `gh issue close <N>`. Do NOT wait to be asked.
-- **Clean up after merge**: in the main checkout run `git pull --ff-only` on `dev`, then remove the task's worktree and local branch (`git worktree remove ../worktrees/<name>`, `git branch -D <branch>`). If the worktree has uncommitted files, ask first.
+- **Clean up after merge**: in the main checkout run `git pull --ff-only` on `dev`, then remove the task's worktree and local branch (`git worktree remove ../worktrees/<name>`, `git branch -D <branch>`). If the worktree has uncommitted files, ask first. If tests ran there, drop its database: `dropdb --if-exists foxy_tests_<name>`.
 - **Ad-hoc fixes** (no GitHub Issue): `dev` and `main` are protected — direct pushes are blocked. Cut a worktree (`git fetch origin && git worktree add ../worktrees/<name> -b fix/<short-description> origin/dev`), push the branch by name, and open a PR with `gh pr create --base dev`. All changes reach `dev`/`main` via PR.
 
 Before implementing any feature or fix: if a GitHub issue exists for it, create its branch and worktree as described above.

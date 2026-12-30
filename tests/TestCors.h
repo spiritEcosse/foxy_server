@@ -2,6 +2,7 @@
 
 #include "drogon/drogon.h"
 #include "drogon/HttpClient.h"
+#include "BaseTestClass.h"
 #include "utils/config.h"
 #include <gtest/gtest.h>
 #include <gtest/gtest-spi.h>
@@ -12,7 +13,7 @@ class CorsTest : public ::testing::Test {
 public:
     void SetUp() override {
         foxyClient = api::v1::getEnv("FOXY_CLIENT", "http://localhost:5173");
-        client = drogon::HttpClient::newHttpClient("http://127.0.0.1:18080");
+        client = drogon::HttpClient::newHttpClient(testServerUrl());
     }
 
     void sendAndCheck(drogon::HttpMethod method,
