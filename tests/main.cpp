@@ -5,6 +5,7 @@
 #include "TestPageContent.h"
 #include "TestOrderStatus.h"
 #include "TestUserAccount.h"
+#include "TestDashboard.h"
 #include "TestUser.h"
 #include "TestWorkerThreads.h"
 #include "TestPage.h"
