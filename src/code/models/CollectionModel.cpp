@@ -16,7 +16,12 @@ BaseModel<CollectionModel>::SetMapFieldTypes CollectionModel::getObjectValues() 
             {&Field::slug, slug},
             {&Field::description, description},
             {&Field::metaDescription, metaDescription},
-            {&Field::enabled, enabled}};
+            {&Field::enabled, enabled},
+            {&Field::tagline, tagline},
+            {&Field::themeHeading, themeHeading},
+            {&Field::themeBody, themeBody},
+            {&Field::scriptureQuote, scriptureQuote},
+            {&Field::image, image}};
 }
 
 QuerySet<CollectionModel> CollectionModel::qsCount() {
@@ -24,19 +29,76 @@ QuerySet<CollectionModel> CollectionModel::qsCount() {
     return std::move(qsCount.filter(&Field::enabled, true).functions(Function("count(*)::integer")));
 }
 
+std::string CollectionModel::imageUrl() {
+    return fmt::format("CASE WHEN {0} = '' THEN '' ELSE format_src({0}, '{1}') END",
+                       Field::image.getFullFieldName(),
+                       getEnv("APP_CLOUD_NAME"));
+}
+
+std::string CollectionModel::coverUrl(const bool enabledOnly) {
+    return fmt::format("COALESCE(format_src(COALESCE(NULLIF({image}, ''), ("
+                       "SELECT media.src FROM collection_item "
+                       "JOIN item ON item.id = collection_item.item_id "
+                       "JOIN media ON media.item_id = item.id AND media.type = 'image' "
+                       "WHERE collection_item.collection_id = {id}{enabled} "
+                       "ORDER BY item.id, media.sort, media.id LIMIT 1)), '{host}'), '')",
+                       fmt::arg("image", Field::image.getFullFieldName()),
+                       fmt::arg("id", BaseModel::Field::id.getFullFieldName()),
+                       fmt::arg("enabled", enabledOnly ? " AND item.enabled" : ""),
+                       fmt::arg("host", getEnv("APP_CLOUD_NAME")));
+}
+
+std::string CollectionModel::itemsCount(const bool enabledOnly) {
+    return fmt::format("(SELECT count(*)::integer FROM collection_item "
+                       "JOIN item ON item.id = collection_item.item_id "
+                       "WHERE collection_item.collection_id = {}{})",
+                       BaseModel::Field::id.getFullFieldName(),
+                       enabledOnly ? " AND item.enabled" : "");
+}
+
+std::string CollectionModel::itemSrc() {
+    return fmt::format("COALESCE((SELECT format_src(media.src, '{}') FROM media "
+                       "WHERE media.item_id = item.id AND media.type = 'image' "
+                       "ORDER BY media.sort, media.id LIMIT 1), '')",
+                       getEnv("APP_CLOUD_NAME"));
+}
+
+std::string CollectionModel::fieldsJsonObject() {
+    const Field field;
+    auto formattedFields =
+        field.allFields | std::views::transform([](const auto &pair) {
+            const auto &[key, value] = pair;
+            return fmt::format("'{}', {}", key, value == &Field::image ? imageUrl() : value->getFullFieldName());
+        }) |
+        std::ranges::to<std::vector>();
+
+    return fmt::to_string(fmt::join(formattedFields, ", "));
+}
+
+QuerySet<CollectionModel> CollectionModel::qsData(const std::string &pageAlias, int limit, const bool enabledOnly) {
+    auto columns = allSetFields();
+    std::erase(columns, &Field::image);
+
+    QuerySet<CollectionModel> qs(limit, "data");
+    qs.order_by(&BaseModel::Field::updatedAt, false)
+        .order_by(&BaseModel::Field::id, false)
+        .only(columns)
+        .functions(Function(fmt::format("{} AS {}", imageUrl(), Field::image.getFieldName())),
+                   Function(fmt::format("{} AS cover", coverUrl(enabledOnly))),
+                   Function(fmt::format("{} AS items_count", itemsCount(enabledOnly))))
+        .offset(fmt::format("((SELECT * FROM {}) - 1) * {}", pageAlias, limit));
+    if(enabledOnly) {
+        qs.filter(&Field::enabled, true);
+    }
+    return qs;
+}
+
 std::string
 CollectionModel::sqlSelectList(const int page,
                                int limit,
                                [[maybe_unused]] const std::map<std::string, std::string, std::less<>> &params) {
-    const auto &orderByCollection = &BaseModel::Field::updatedAt;
     auto qsPage = CollectionModel::qsPage(page, limit);
-
-    QuerySet<CollectionModel> qs(limit, "data");
-    qs.filter(&Field::enabled, true)
-        .order_by(orderByCollection, false)
-        .order_by(&BaseModel::Field::id, false)
-        .only(allSetFields())
-        .offset(fmt::format("((SELECT * FROM {}) - 1) * {}", qsPage.alias(), limit));
+    auto qs = qsData(qsPage.alias(), limit, true);
     return BuildComplexQueries::buildQuery(qsCount(), std::move(qsPage), std::move(qs));
 }
 
@@ -44,17 +106,32 @@ std::string
 CollectionModel::sqlSelectOne(const BaseField *field,
                               std::string &&value,
                               [[maybe_unused]] const std::map<std::string, std::string, std::less<>> &params) {
+    return sqlSelectWithItems(field, std::move(value), false);
+}
+
+std::string CollectionModel::sqlSelectPublic(std::string &&slug) {
+    return sqlSelectWithItems(&Field::slug, std::move(slug), true);
+}
+
+std::string CollectionModel::sqlSelectWithItems(const BaseField *field, std::string &&value, const bool enabledOnly) {
     QuerySet<ItemModel> qsItems(0, ItemModel::tableName, false);
     qsItems.join<CollectionItemModel>()
         .filter(&CollectionItemModel::Field::collectionId, &BaseModel::Field::id)
-        .functions(Function(
-            fmt::format("json_agg(json_build_object({}) ORDER BY item.id ASC)", ItemModel().fieldsJsonObject())));
+        .functions(Function(fmt::format("json_agg(json_build_object({}, 'src', {}) ORDER BY item.id ASC)",
+                                        ItemModel().fieldsJsonObject(),
+                                        itemSrc())));
 
     QuerySet<CollectionModel> qsCollection(tableName, true, true);
-    qsCollection.filter(field, std::move(value))
-        .jsonFields(addExtraQuotes(fieldsJsonObject()))
+    qsCollection.filter(field, std::move(value));
+    if(enabledOnly) {
+        qsItems.filter(&ItemModel::Field::enabled, true);
+        qsCollection.filter(&Field::enabled, true);
+    }
+    qsCollection.jsonFields(addExtraQuotes(fieldsJsonObject()))
         .functions(
-            Function(addExtraQuotes(fmt::format(R"( 'items', COALESCE(({}), '[]'::json))", qsItems.buildSelect()))));
+            Function(addExtraQuotes(fmt::format(R"( 'items', COALESCE(({}), '[]'::json))", qsItems.buildSelect()))),
+            Function(addExtraQuotes(fmt::format("'cover', {}", coverUrl(enabledOnly)))),
+            Function(addExtraQuotes(fmt::format("'items_count', {}", itemsCount(enabledOnly)))));
 
     return qsCollection.buildSelectOne();
 }
