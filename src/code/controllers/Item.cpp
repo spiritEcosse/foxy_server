@@ -69,7 +69,7 @@ void Item::getOneAdmin(const drogon::HttpRequestPtr &req,
 
     QuerySet<ItemModel> qsItem(ItemModel::tableName, true, true);
     qsItem.filter(&BaseModel<ItemModel>::Field::id, std::move(stringId))
-        .jsonFields(addExtraQuotes(ItemModel().fieldsJsonObject()))
+        .jsonFields(addExtraQuotes(ItemModel().writtenJsonObject()))
         .functions(
             Function(addExtraQuotes(fmt::format(R"('media', COALESCE(({}), '[]'::json))", qsMedia.buildSelect()))));
 

@@ -17,14 +17,121 @@ BaseModelImpl::JoinMap ItemModel::joinMap() {
             {BasketItemModel::tableName, {&BaseModel::Field::id, &BasketItemModel::Field::itemId}}};
 }
 
+ItemModel::ItemModel(const Json::Value &json) : BaseModel(json) {
+    title = json[Field::title.getFieldName()].asString();
+    slug = json[Field::slug.getFieldName()].asString();
+    price = json[Field::price.getFieldName()].asString();
+
+    readText(json, Field::description, description);
+    readText(json, Field::metaDescription, metaDescription);
+    readText(json, Field::medium, medium);
+    readText(json, Field::dimensions, dimensions);
+    readText(json, Field::sku, sku);
+    readText(json, Field::edition, edition);
+    readText(json, Field::artistNote, artistNote);
+    readText(json, Field::scriptureQuote, scriptureQuote);
+    readText(json, Field::imageAlt, imageAlt);
+    readText(json, Field::metaTitle, metaTitle);
+    readText(json, Field::focusKeyword, focusKeyword);
+    readChoice(json, Field::orientation, {"portrait", "landscape", "square"}, orientation);
+    readChoice(json, Field::availability, {"available", "reserved", "sold", "prints_only"}, availability);
+
+    if(const auto *value = optionalValue(json, Field::enabled)) {
+        enabled = value->asBool();
+    }
+    if(const auto *value = optionalValue(json, Field::shippingProfileId)) {
+        shippingProfileId = value->asInt();
+    }
+    if(const auto *value = optionalValue(json, Field::year); value && !value->isNull()) {
+        if(value->isInt() && value->asInt() >= 1 && value->asInt() <= 9999) {
+            year = value->asInt();
+        } else {
+            missingFields[Field::year.getFieldName()] = "year must be a whole number from 1 to 9999";
+        }
+    }
+
+    validateField(Field::title.getFieldName(), title, missingFields);
+    validateField(Field::slug.getFieldName(), slug, missingFields);
+    validateField(Field::price.getFieldName(), price, missingFields);
+}
+
+const Json::Value *ItemModel::optionalValue(const Json::Value &json, const BaseField &field) {
+    if(!json.isMember(field.getFieldName())) {
+        keptFields.insert(&field);
+        return nullptr;
+    }
+    return &json[field.getFieldName()];
+}
+
+void ItemModel::readText(const Json::Value &json, const BaseField &field, std::string &target) {
+    if(const auto *value = optionalValue(json, field)) {
+        target = value->asString();
+    }
+}
+
+// null and "" mean that nothing was chosen: a new item gets the default, an update keeps what it has.
+void ItemModel::readChoice(const Json::Value &json,
+                           const BaseField &field,
+                           const std::initializer_list<std::string_view> choices,
+                           std::string &target) {
+    const auto *value = optionalValue(json, field);
+    if(!value || value->isNull() || (value->isString() && value->asString().empty())) {
+        keptFields.insert(&field);
+        return;
+    }
+    if(value->isString() && std::ranges::find(choices, value->asString()) != choices.end()) {
+        target = value->asString();
+        return;
+    }
+    missingFields[field.getFieldName()] =
+        fmt::format("{} must be one of: {}", field.getFieldName(), fmt::join(choices.begin(), choices.end(), ", "));
+}
+
+std::vector<const BaseField *> ItemModel::publicFields() {
+    auto fields = allSetFields();
+    std::erase(fields, &Field::focusKeyword);
+    return fields;
+}
+
+std::string ItemModel::fieldsJsonObject() {
+    auto formattedFields = publicFields() | std::views::transform([](const BaseField *field) {
+                               return fmt::format("'{}', {}", field->getFieldName(), field->getFullFieldName());
+                           }) |
+                           std::ranges::to<std::vector>();
+
+    return fmt::to_string(fmt::join(formattedFields, ", "));
+}
+
+std::string ItemModel::writtenJsonObject() {
+    return fmt::format("{}, '{}', {}",
+                       fieldsJsonObject(),
+                       Field::focusKeyword.getFieldName(),
+                       Field::focusKeyword.getFullFieldName());
+}
+
 BaseModel<ItemModel>::SetMapFieldTypes ItemModel::getObjectValues() const {
+    const auto numberOrNull = [](const int number) {
+        return number ? ValueVariant{number} : ValueVariant{std::nullopt};
+    };
     return {{&Field::title, title},
             {&Field::description, description},
             {&Field::metaDescription, metaDescription},
             {&Field::slug, slug},
-            {&Field::shippingProfileId, shippingProfileId},
+            {&Field::shippingProfileId, numberOrNull(shippingProfileId)},
             {&Field::enabled, enabled},
-            {&Field::price, price}};
+            {&Field::price, price},
+            {&Field::medium, medium},
+            {&Field::dimensions, dimensions},
+            {&Field::year, numberOrNull(year)},
+            {&Field::sku, sku},
+            {&Field::edition, edition},
+            {&Field::orientation, orientation},
+            {&Field::availability, availability},
+            {&Field::artistNote, artistNote},
+            {&Field::scriptureQuote, scriptureQuote},
+            {&Field::imageAlt, imageAlt},
+            {&Field::metaTitle, metaTitle},
+            {&Field::focusKeyword, focusKeyword}};
 }
 
 QuerySet<ItemModel> ItemModel::qsCount() {
@@ -54,7 +161,7 @@ std::string ItemModel::sqlSelectList(const int page,
         .filter(&Field::enabled, true)
         .order_by(orderByItem, false)
         .order_by(itemID, false)
-        .only(allSetFields())
+        .only(publicFields())
         .functions(Function(fmt::format("format_src({}.src, '{}') as src", "image_media", getEnv("APP_CLOUD_NAME"))))
         .functions(
             Function(fmt::format("format_src({}.src, '{}') as src_video", "video_media", getEnv("APP_BUCKET_HOST"))))
@@ -72,6 +179,7 @@ std::string ItemModel::sqlSelectOne(const BaseField *field,
 
     QuerySet<ItemModel> qsItem(tableName, true, true);
     qsItem.filter(field, std::move(value))
+        .filter(&Field::enabled, true)
         .jsonFields(addExtraQuotes(fieldsJsonObject()))
         .functions(
             Function(addExtraQuotes(fmt::format(R"( 'media', COALESCE(({}), '[]'::json))", qsMedia.buildSelect()))));

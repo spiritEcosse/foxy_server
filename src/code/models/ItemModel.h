@@ -18,10 +18,39 @@ namespace api::v1 {
             static inline const auto slug = BaseField("slug", tableName);
             static inline const auto enabled = BaseField("enabled", tableName);
             static inline const auto price = BaseField("price", tableName);
+            static inline const auto medium = BaseField("medium", tableName);
+            static inline const auto dimensions = BaseField("dimensions", tableName);
+            static inline const auto year = BaseField("year", tableName);
+            static inline const auto sku = BaseField("sku", tableName);
+            static inline const auto edition = BaseField("edition", tableName);
+            static inline const auto orientation = BaseField("orientation", tableName);
+            static inline const auto availability = BaseField("availability", tableName);
+            static inline const auto artistNote = BaseField("artist_note", tableName);
+            static inline const auto scriptureQuote = BaseField("scripture_quote", tableName);
+            static inline const auto imageAlt = BaseField("image_alt", tableName);
+            static inline const auto metaTitle = BaseField("meta_title", tableName);
+            static inline const auto focusKeyword = BaseField("focus_keyword", tableName);
 
             Field() : BaseModel::Field() {
-                constexpr std::array
-                    fields{&title, &description, &metaDescription, &shippingProfileId, &slug, &price, &enabled};
+                constexpr std::array fields{&title,
+                                            &description,
+                                            &metaDescription,
+                                            &shippingProfileId,
+                                            &slug,
+                                            &price,
+                                            &enabled,
+                                            &medium,
+                                            &dimensions,
+                                            &year,
+                                            &sku,
+                                            &edition,
+                                            &orientation,
+                                            &availability,
+                                            &artistNote,
+                                            &scriptureQuote,
+                                            &imageAlt,
+                                            &metaTitle,
+                                            &focusKeyword};
                 registerFields(fields);
             }
         };
@@ -30,26 +59,23 @@ namespace api::v1 {
         int shippingProfileId{};
         std::string description;
         std::string slug;
-        bool enabled = false;
+        bool enabled = true;
         std::string price;
         std::string metaDescription;
+        std::string medium;
+        std::string dimensions;
+        int year{};
+        std::string sku;
+        std::string edition;
+        std::string orientation = "portrait";
+        std::string availability = "available";
+        std::string artistNote;
+        std::string scriptureQuote;
+        std::string imageAlt;
+        std::string metaTitle;
+        std::string focusKeyword;
 
-        explicit ItemModel(const Json::Value &json) : BaseModel(json) {
-            title = json[Field::title.getFieldName()].asString();
-            description = json[Field::description.getFieldName()].asString();
-            metaDescription = json[Field::metaDescription.getFieldName()].asString();
-            slug = json[Field::slug.getFieldName()].asString();
-            shippingProfileId = json[Field::shippingProfileId.getFieldName()].asInt();
-            enabled = json[Field::enabled.getFieldName()].asBool();
-            price = json[Field::price.getFieldName()].asString();
-
-            validateField(Field::title.getFieldName(), title, missingFields);
-            validateField(Field::description.getFieldName(), description, missingFields);
-            validateField(Field::shippingProfileId.getFieldName(), shippingProfileId, missingFields);
-            validateField(Field::metaDescription.getFieldName(), metaDescription, missingFields);
-            validateField(Field::slug.getFieldName(), slug, missingFields);
-            validateField(Field::price.getFieldName(), price, missingFields);
-        }
+        explicit ItemModel(const Json::Value &json);
 
         [[nodiscard]] static QuerySet<ItemModel> qsCount();
 
@@ -60,5 +86,18 @@ namespace api::v1 {
                                                std::string &&value,
                                                const std::map<std::string, std::string, std::less<>> &params) override;
         [[nodiscard]] static JoinMap joinMap();
+        // The focus keyword is for the admin only, so these two leave it out.
+        [[nodiscard]] static std::vector<const BaseField *> publicFields();
+        [[nodiscard]] std::string fieldsJsonObject() override;
+        [[nodiscard]] std::string writtenJsonObject() override;
+
+    private:
+        // The value of an optional field, or nullptr, noting the field as kept, when the body does not mention it.
+        [[nodiscard]] const Json::Value *optionalValue(const Json::Value &json, const BaseField &field);
+        void readText(const Json::Value &json, const BaseField &field, std::string &target);
+        void readChoice(const Json::Value &json,
+                        const BaseField &field,
+                        std::initializer_list<std::string_view> choices,
+                        std::string &target);
     };
 }

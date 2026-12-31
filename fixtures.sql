@@ -13,9 +13,14 @@ $$
                ('Profile2', 2, '67890', 3, 15.00);
 
 -- Mock data for item
-        INSERT INTO item (title, meta_description, description, shipping_profile_id, price, slug, enabled)
-        VALUES ('Item1', 'Meta1', 'Description1', 1, 100.00, 'item1', true),
-               ('Item2', 'Meta2', 'Description2', 2, 200.00, 'item2', false);
+        INSERT INTO item (title, meta_description, description, shipping_profile_id, price, slug, enabled, medium,
+                          dimensions, year, sku, edition, orientation, artist_note, scripture_quote, image_alt,
+                          meta_title, focus_keyword)
+        VALUES ('Item1', 'Meta1', 'Description1', 1, 100.00, 'item1', true, 'Oil on canvas', '36 × 48 in', 2024,
+                'SKU-1', 'Original (1 of 1)', 'landscape', 'Artist note 1', 'The Lord''s verse 1', 'Alt 1',
+                'Meta title 1', 'Focus 1'),
+               ('Item2', 'Meta2', 'Description2', 2, 200.00, 'item2', false, '', '', NULL, '', '', 'portrait', '', '',
+                '', '', '');
 
 -- Mock data for user
         INSERT INTO "user" (email, password, first_name, last_name, birthday, has_newsletter)

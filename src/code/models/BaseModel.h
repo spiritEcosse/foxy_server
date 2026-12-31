@@ -4,6 +4,7 @@
 #include "models/BaseModelImpl.h"
 #include "utils/request/Request.h"
 #include <algorithm>
+#include <set>
 
 namespace api::v1 {
 
@@ -11,6 +12,7 @@ namespace api::v1 {
     class BaseModel : public BaseModelImpl {
     public:
         using BaseModelImpl::BaseModelImpl;
+
         struct Field {
             static inline const auto id = BaseField("id", T::tableName);
             static inline const auto createdAt = BaseField("created_at", T::tableName);
@@ -32,6 +34,8 @@ namespace api::v1 {
         };
 
         Json::Value missingFields;
+        // Columns that the body of this record does not mention, so that an update leaves them as they are.
+        std::set<const BaseField *> keptFields;
         std::chrono::system_clock::time_point updatedAt;
         std::chrono::system_clock::time_point createdAt;
         int id = 0;
@@ -61,6 +65,8 @@ namespace api::v1 {
                                                        const std::map<std::string, std::string, std::less<>> &params);
         [[nodiscard]] virtual std::string fieldsToString();
         [[nodiscard]] virtual std::string fieldsJsonObject();
+        // What an insert or an update answers with.
+        [[nodiscard]] virtual std::string writtenJsonObject();
         [[nodiscard]] virtual std::string sqlDelete(int id);
         [[nodiscard]] virtual std::string sqlDeleteMultiple(const std::vector<int> &ids);
 
