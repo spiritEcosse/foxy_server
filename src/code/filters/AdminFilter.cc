@@ -20,7 +20,7 @@ void AdminFilter::doFilter(const HttpRequestPtr &request, FilterCallback &&fcb, 
         return deny(k403Forbidden, "Forbidden");
 
     drogon::app().getFastDbClient("default")->execSqlAsync(
-        R"(SELECT 1 FROM "user" WHERE email = $1 AND is_admin)",
+        R"(SELECT 1 FROM "user" WHERE email = $1 AND is_admin AND status <> 'suspended')",
         [deny, next = std::make_shared<FilterChainCallback>(std::move(fccb))](const orm::Result &result) {
             if(result.empty())
                 return deny(k403Forbidden, "Forbidden");

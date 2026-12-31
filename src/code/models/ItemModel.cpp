@@ -37,9 +37,7 @@ ItemModel::ItemModel(const Json::Value &json) : BaseModel(json) {
     readChoice(json, Field::orientation, {"portrait", "landscape", "square"}, orientation);
     readChoice(json, Field::availability, {"available", "reserved", "sold", "prints_only"}, availability);
 
-    if(const auto *value = optionalValue(json, Field::enabled)) {
-        enabled = value->asBool();
-    }
+    readFlag(json, Field::enabled, enabled);
     if(const auto *value = optionalValue(json, Field::shippingProfileId)) {
         shippingProfileId = value->asInt();
     }

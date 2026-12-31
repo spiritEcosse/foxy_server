@@ -81,6 +81,7 @@ namespace api::v1 {
         // The value of an optional field, or nullptr, noting the field as kept, when the body does not mention it.
         [[nodiscard]] const Json::Value *optionalValue(const Json::Value &json, const BaseField &field);
         void readText(const Json::Value &json, const BaseField &field, std::string &target);
+        void readFlag(const Json::Value &json, const BaseField &field, bool &target);
         // One of the given words. null and "" mean that nothing was chosen: a new record gets the default that
         // target holds, an update keeps what is stored.
         void readChoice(const Json::Value &json,

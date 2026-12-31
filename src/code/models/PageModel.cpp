@@ -41,12 +41,6 @@ PageModel::PageModel(const Json::Value &json) : BaseModel(json) {
     validateField(Field::slug.getFieldName(), slug, missingFields);
 }
 
-void PageModel::readFlag(const Json::Value &json, const BaseField &field, bool &target) {
-    if(const auto *value = optionalValue(json, field)) {
-        target = value->asBool();
-    }
-}
-
 // Stores only the heading and the body of each section; anything else in the request is dropped.
 void PageModel::readSections(const Json::Value &json) {
     const auto *value = optionalValue(json, Field::sections);

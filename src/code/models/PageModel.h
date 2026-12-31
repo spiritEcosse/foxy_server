@@ -85,6 +85,5 @@ namespace api::v1 {
 
     private:
         void readSections(const Json::Value &json);
-        void readFlag(const Json::Value &json, const BaseField &field, bool &target);
     };
 }

@@ -35,24 +35,32 @@ void Auth::googleLogin(const drogon::HttpRequestPtr &request,
         return;
     }
 
-    filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials,
-                                                    callbackPtr,
-                                                    [this, callbackPtr](const Json::Value &tokenInfo) {
-                                                        if(!JWT::isStorefrontAudience(tokenInfo["aud"].asString())) {
-                                                            auto resp = drogon::HttpResponse::newHttpResponse();
-                                                            resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
-                                                            return (*callbackPtr)(resp);
-                                                        }
-                                                        UserModel item(tokenInfo, true);
-                                                        if(!item.missingFields.empty()) {
-                                                            auto resp = drogon::HttpResponse::newHttpJsonResponse(
-                                                                std::move(item.missingFields));
-                                                            resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
-                                                            return (*callbackPtr)(resp);
-                                                        }
+    filters::JwtGoogleFilter::verifyTokenAndRespond(
+        *credentials,
+        callbackPtr,
+        [this, callbackPtr](const Json::Value &tokenInfo) {
+            if(!JWT::isStorefrontAudience(tokenInfo["aud"].asString())) {
+                auto resp = drogon::HttpResponse::newHttpResponse();
+                resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
+                return (*callbackPtr)(resp);
+            }
+            UserModel item(tokenInfo, true);
+            if(!item.missingFields.empty()) {
+                auto resp = drogon::HttpResponse::newHttpJsonResponse(std::move(item.missingFields));
+                resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
+                return (*callbackPtr)(resp);
+            }
 
-                                                        executeSqlQuery(callbackPtr, item.sqlGetOrCreateUser());
-                                                    });
+            executeSqlQuery(callbackPtr, item.sqlGetOrCreateUser(), [this](const Result &r, const auto &_callbackPtr) {
+                const auto user = r[0][0].template as<Json::Value>();
+                if(user["status"].asString() == "suspended") {
+                    auto resp = drogon::HttpResponse::newHttpResponse();
+                    resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
+                    return (*_callbackPtr)(resp);
+                }
+                handleSqlResult(r, _callbackPtr);
+            });
+        });
 }
 
 void Auth::googleLoginAdmin(const drogon::HttpRequestPtr &request,
@@ -63,26 +71,27 @@ void Auth::googleLoginAdmin(const drogon::HttpRequestPtr &request,
         return;
     }
 
-    filters::JwtGoogleFilter::verifyTokenAndRespond(*credentials,
-                                                    callbackPtr,
-                                                    [this, callbackPtr](const Json::Value &tokenInfo) {
-                                                        if(!JWT::isAdminAudience(tokenInfo["aud"].asString())) {
-                                                            auto resp = drogon::HttpResponse::newHttpResponse();
-                                                            resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
-                                                            return (*callbackPtr)(resp);
-                                                        }
-                                                        UserModel item(tokenInfo, true);
-                                                        if(!item.missingFields.empty()) {
-                                                            auto resp = drogon::HttpResponse::newHttpResponse();
-                                                            resp->setStatusCode(
-                                                                drogon::HttpStatusCode::k401Unauthorized);
-                                                            return (*callbackPtr)(resp);
-                                                        }
+    filters::JwtGoogleFilter::verifyTokenAndRespond(
+        *credentials,
+        callbackPtr,
+        [this, callbackPtr](const Json::Value &tokenInfo) {
+            if(!JWT::isAdminAudience(tokenInfo["aud"].asString())) {
+                auto resp = drogon::HttpResponse::newHttpResponse();
+                resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
+                return (*callbackPtr)(resp);
+            }
+            UserModel item(tokenInfo, true);
+            if(!item.missingFields.empty()) {
+                auto resp = drogon::HttpResponse::newHttpResponse();
+                resp->setStatusCode(drogon::HttpStatusCode::k401Unauthorized);
+                return (*callbackPtr)(resp);
+            }
 
-                                                        QuerySet<UserModel> qsUser("_user");
-                                                        qsUser.filter(&UserModel::Field::email, item.email)
-                                                            .jsonFields(UserModel().fieldsJsonObject())
-                                                            .filter(&UserModel::Field::isAdmin, true);
-                                                        executeSqlQuery(callbackPtr, qsUser.buildSelect());
-                                                    });
+            QuerySet<UserModel> qsUser("_user");
+            qsUser.filter(&UserModel::Field::email, item.email)
+                .jsonFields(UserModel().fieldsJsonObject())
+                .filter(&UserModel::Field::isAdmin, true)
+                .filter(&UserModel::Field::status, std::string("suspended"), Operator::NOT_EQUALS);
+            executeSqlQuery(callbackPtr, qsUser.buildSelect());
+        });
 }

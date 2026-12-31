@@ -406,6 +406,12 @@ void api::v1::BaseCRUD<T, R>::handleSqlError(
         auto resp = drogon::HttpResponse::newHttpResponse();
         resp->setStatusCode(drogon::HttpStatusCode::k404NotFound);
         (*callbackPtr)(resp);
+    } else if(errorMsg.contains("owner_protected")) {
+        Json::Value error;
+        error["error"] = "The owner's account cannot be deleted";
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(std::move(error));
+        resp->setStatusCode(drogon::HttpStatusCode::k409Conflict);
+        (*callbackPtr)(resp);
     } else if(errorMsg.contains("invalid_transition") || errorMsg.contains("tracking_required")) {
         // Raised by the trigger on orders.
         const bool wrongStage = errorMsg.contains("invalid_transition");

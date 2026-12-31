@@ -178,7 +178,7 @@ namespace api::v1 {
             .only(allSetFields())
             .order_by(orderField, isAsc)
             .order_by(&T::Field::id, false);
-        applyFilters(qs, qsCount, params);
+        T::applyFilters(qs, qsCount, params);
         return BuildComplexQueries::buildQuery(std::move(qsCount), std::move(qsPage), std::move(qs));
     }
 
@@ -217,6 +217,13 @@ namespace api::v1 {
     void BaseModel<T>::readText(const Json::Value &json, const BaseField &field, std::string &target) {
         if(const auto *value = optionalValue(json, field)) {
             target = value->asString();
+        }
+    }
+
+    template<class T>
+    void BaseModel<T>::readFlag(const Json::Value &json, const BaseField &field, bool &target) {
+        if(const auto *value = optionalValue(json, field)) {
+            target = value->asBool();
         }
     }
 
