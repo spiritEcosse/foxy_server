@@ -58,7 +58,7 @@ void Order::createOwnOrder(const drogon::HttpRequestPtr &req,
         SELECT '{1}', {0}, net + taxes, net, tax_rate, taxes, {2}, {3}, false FROM sums
         RETURNING json_build_object({4}))",
                              basketId,
-                             OrderStatus::ordered,
+                             OrderStatus::confirmed,
                              userId,
                              addressId,
                              OrderModel().fieldsJsonObject(),
@@ -83,6 +83,29 @@ void Order::createOwnOrder(const drogon::HttpRequestPtr &req,
             });
         });
     });
+}
+
+void Order::updateStatus(const drogon::HttpRequestPtr &req,
+                         std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                         const std::string &stringId) const {
+    const auto callbackPtr =
+        std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    const int id = parseId(stringId);
+    if(!id)
+        return respond(callbackPtr, drogon::k404NotFound);
+    const auto json = body(req, callbackPtr);
+    if(!json)
+        return;
+
+    Json::Value errors;
+    const auto query = OrderModel::sqlUpdateStatus(id, *json, errors);
+    if(!query) {
+        const auto resp = drogon::HttpResponse::newHttpJsonResponse(std::move(errors));
+        resp->setStatusCode(drogon::k400BadRequest);
+        (*callbackPtr)(resp);
+        return;
+    }
+    executeSqlQuery(callbackPtr, *query);
 }
 
 void Order::getOneAdmin(const drogon::HttpRequestPtr &req,

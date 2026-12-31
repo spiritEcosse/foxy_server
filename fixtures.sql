@@ -68,8 +68,8 @@ $$
 
 -- Mock data for order
         INSERT INTO "order" (status, basket_id, total, total_ex_taxes, tax_rate, taxes, user_id, address_id, returned)
-        VALUES ('Completed', 1, 100.00, 90.00, 0.10, 10.00, 1, 1, false),
-               ('Processing', 2, 200.00, 180.00, 0.10, 20.00, 2, 2, false);
+        VALUES ('Delivered', 1, 100.00, 90.00, 0.10, 10.00, 1, 1, false),
+               ('Crating', 2, 200.00, 180.00, 0.10, 20.00, 2, 2, false);
 
 -- Mock data for financial_details
         INSERT INTO "financial_details" (tax_rate, gateway, gateway_merchant_id, merchant_id, merchant_name)

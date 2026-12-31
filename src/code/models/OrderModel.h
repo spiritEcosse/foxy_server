@@ -1,18 +1,20 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <drogon/drogon.h>
 #include "models/BaseModel.h"
 #include "models/BasketModel.h"
 
+// The fulfillment stages. "Returned" and "Cancelled" only remain on orders that already have them.
 struct OrderStatus {
-    static inline std::string ordered = "Ordered";  // The item has been ordered by the customer.
-    static inline std::string processing = "Processing";  // The order is being processed.
-    static inline std::string shipped = "Shipped";  // The item has been shipped to the customer.
-    static inline std::string delivered = "Delivered";  // The item has been delivered to the customer.
-    static inline std::string returned = "Returned";  // The item has been returned by the customer.
-    static inline std::string refunded = "Refunded";  // The customer has been refunded for the item.
-    static inline std::string cancelled = "Cancelled";  // The order has been cancelled.
+    static inline std::string confirmed = "Confirmed";
+    static inline std::string crating = "Crating";
+    static inline std::string transit = "Transit";
+    static inline std::string delivered = "Delivered";
+    static inline std::string refunded = "Refunded";
+    static inline std::string returned = "Returned";
+    static inline std::string cancelled = "Cancelled";
 };
 
 namespace api::v1 {
@@ -33,6 +35,12 @@ namespace api::v1 {
             static inline const auto reference = BaseField("reference", tableName);
             static inline const auto addressId = BaseField("address_id", tableName);
             static inline const auto returned = BaseField("returned", tableName);
+            static inline const auto trackingCarrier = BaseField("tracking_carrier", tableName);
+            static inline const auto trackingNumber = BaseField("tracking_number", tableName);
+            static inline const auto refundedAt = BaseField("refunded_at", tableName);
+            static inline const auto refundReference = BaseField("refund_reference", tableName);
+            static inline const auto note = BaseField("note", tableName);
+            static inline const auto number = BaseField("number", tableName);
 
             Field() : BaseModel::Field() {
                 constexpr std::array fields{&status,
@@ -44,12 +52,18 @@ namespace api::v1 {
                                             &userId,
                                             &reference,
                                             &addressId,
-                                            &returned};
+                                            &returned,
+                                            &trackingCarrier,
+                                            &trackingNumber,
+                                            &refundedAt,
+                                            &refundReference,
+                                            &note,
+                                            &number};
                 registerFields(fields);
             }
         };
 
-        std::string status = OrderStatus::ordered;
+        std::string status = OrderStatus::confirmed;
         int basketId{};
         std::string total;
         std::string totalExTaxes;
@@ -59,6 +73,11 @@ namespace api::v1 {
         int userId{};
         int addressId{};
         std::string reference;
+        std::string trackingCarrier;
+        std::string trackingNumber;
+        std::string refundReference;
+        // Shown to the buyer.
+        std::string note;
 
         explicit OrderModel(const Json::Value &json) : BaseModel(json) {
             basketId = json[Field::basketId.getFieldName()].asInt();
@@ -69,9 +88,20 @@ namespace api::v1 {
             userId = json[Field::userId.getFieldName()].asInt();
             addressId = json[Field::addressId.getFieldName()].asInt();
             returned = json[Field::returned.getFieldName()].asBool();
-            if(auto _status = json[Field::status.getFieldName()].asString(); !_status.empty()) {
-                status = _status;
-            }
+            readChoice(json,
+                       Field::status,
+                       {OrderStatus::confirmed,
+                        OrderStatus::crating,
+                        OrderStatus::transit,
+                        OrderStatus::delivered,
+                        OrderStatus::refunded,
+                        OrderStatus::returned,
+                        OrderStatus::cancelled},
+                       status);
+            readText(json, Field::trackingCarrier, trackingCarrier);
+            readText(json, Field::trackingNumber, trackingNumber);
+            readText(json, Field::refundReference, refundReference);
+            readText(json, Field::note, note);
 
             validateField(Field::status.getFieldName(), status, missingFields);
             validateField(Field::basketId.getFieldName(), basketId, missingFields);
@@ -89,6 +119,16 @@ namespace api::v1 {
         [[nodiscard]] std::string sqlSelectOne(const BaseField *field,
                                                std::string &&value,
                                                const std::map<std::string, std::string, std::less<>> &params) override;
+
+        // The change of status that the body asks for, with the tracking, refund reference and note that come with
+        // it. Nothing, with the reasons in errors, when the body cannot be used.
+        [[nodiscard]] static std::optional<std::string>
+        sqlUpdateStatus(int id, const Json::Value &json, Json::Value &errors);
+
+        // Adds "status=to_fulfill" (what is waiting to be shipped) and "q" (number, or the buyer's name or email).
+        static void applyFilters(QuerySet<OrderModel> &qs,
+                                 QuerySet<OrderModel> &qsCount,
+                                 const std::map<std::string, std::string, std::less<>> &params);
 
         [[nodiscard]] static JoinMap joinMap();
     };

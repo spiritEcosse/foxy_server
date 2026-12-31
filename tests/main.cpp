@@ -3,6 +3,7 @@
 #include "TestItemDetails.h"
 #include "TestItemSearch.h"
 #include "TestPageContent.h"
+#include "TestOrderStatus.h"
 #include "TestUser.h"
 #include "TestWorkerThreads.h"
 #include "TestPage.h"
