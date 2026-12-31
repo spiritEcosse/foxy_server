@@ -86,8 +86,7 @@ namespace api::v1 {
                                                std::string &&value,
                                                const std::map<std::string, std::string, std::less<>> &params) override;
         [[nodiscard]] static JoinMap joinMap();
-        // The focus keyword is for the admin only, so these two leave it out.
-        [[nodiscard]] static std::vector<const BaseField *> publicFields();
+        // The focus keyword is for the admin only, so this leaves it out.
         [[nodiscard]] std::string fieldsJsonObject() override;
         [[nodiscard]] std::string writtenJsonObject() override;
         [[nodiscard]] static std::string
@@ -104,13 +103,5 @@ namespace api::v1 {
         // The conditions that the "q", "collection" and "ids" parameters put on a list.
         [[nodiscard]] static std::vector<std::string>
         listConditions(const std::map<std::string, std::string, std::less<>> &params, bool forAdmin);
-
-        // The value of an optional field, or nullptr, noting the field as kept, when the body does not mention it.
-        [[nodiscard]] const Json::Value *optionalValue(const Json::Value &json, const BaseField &field);
-        void readText(const Json::Value &json, const BaseField &field, std::string &target);
-        void readChoice(const Json::Value &json,
-                        const BaseField &field,
-                        std::initializer_list<std::string_view> choices,
-                        std::string &target);
     };
 }

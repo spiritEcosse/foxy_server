@@ -56,51 +56,8 @@ ItemModel::ItemModel(const Json::Value &json) : BaseModel(json) {
     validateField(Field::price.getFieldName(), price, missingFields);
 }
 
-const Json::Value *ItemModel::optionalValue(const Json::Value &json, const BaseField &field) {
-    if(!json.isMember(field.getFieldName())) {
-        keptFields.insert(&field);
-        return nullptr;
-    }
-    return &json[field.getFieldName()];
-}
-
-void ItemModel::readText(const Json::Value &json, const BaseField &field, std::string &target) {
-    if(const auto *value = optionalValue(json, field)) {
-        target = value->asString();
-    }
-}
-
-// null and "" mean that nothing was chosen: a new item gets the default, an update keeps what it has.
-void ItemModel::readChoice(const Json::Value &json,
-                           const BaseField &field,
-                           const std::initializer_list<std::string_view> choices,
-                           std::string &target) {
-    const auto *value = optionalValue(json, field);
-    if(!value || value->isNull() || (value->isString() && value->asString().empty())) {
-        keptFields.insert(&field);
-        return;
-    }
-    if(value->isString() && std::ranges::find(choices, value->asString()) != choices.end()) {
-        target = value->asString();
-        return;
-    }
-    missingFields[field.getFieldName()] =
-        fmt::format("{} must be one of: {}", field.getFieldName(), fmt::join(choices.begin(), choices.end(), ", "));
-}
-
-std::vector<const BaseField *> ItemModel::publicFields() {
-    auto fields = allSetFields();
-    std::erase(fields, &Field::focusKeyword);
-    return fields;
-}
-
 std::string ItemModel::fieldsJsonObject() {
-    auto formattedFields = publicFields() | std::views::transform([](const BaseField *field) {
-                               return fmt::format("'{}', {}", field->getFieldName(), field->getFullFieldName());
-                           }) |
-                           std::ranges::to<std::vector>();
-
-    return fmt::to_string(fmt::join(formattedFields, ", "));
+    return jsonObjectOf(allSetFieldsExcept(Field::focusKeyword));
 }
 
 std::string ItemModel::writtenJsonObject() {
@@ -152,7 +109,7 @@ QuerySet<ItemModel> ItemModel::qsCards(const int limit) {
                                "video_media",
                                fmt::format(R"(AND {0}.type = 'video' AND {0}.row_num = 1)", "video_media"))
         .filter(&Field::enabled, true)
-        .only(publicFields())
+        .only(allSetFieldsExcept(Field::focusKeyword))
         .functions(Function(fmt::format("format_src({}.src, '{}') as src", "image_media", getEnv("APP_CLOUD_NAME"))))
         .functions(
             Function(fmt::format("format_src({}.src, '{}') as src_video", "video_media", getEnv("APP_BUCKET_HOST"))));

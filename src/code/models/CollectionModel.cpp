@@ -21,7 +21,9 @@ BaseModel<CollectionModel>::SetMapFieldTypes CollectionModel::getObjectValues() 
             {&Field::themeHeading, themeHeading},
             {&Field::themeBody, themeBody},
             {&Field::scriptureQuote, scriptureQuote},
-            {&Field::image, image}};
+            {&Field::image, image},
+            {&Field::metaTitle, metaTitle},
+            {&Field::focusKeyword, focusKeyword}};
 }
 
 QuerySet<CollectionModel> CollectionModel::qsCount() {
@@ -64,20 +66,28 @@ std::string CollectionModel::itemSrc() {
 }
 
 std::string CollectionModel::fieldsJsonObject() {
-    const Field field;
-    auto formattedFields =
-        field.allFields | std::views::transform([](const auto &pair) {
-            const auto &[key, value] = pair;
-            return fmt::format("'{}', {}", key, value == &Field::image ? imageUrl() : value->getFullFieldName());
-        }) |
-        std::ranges::to<std::vector>();
+    auto formattedFields = allSetFieldsExcept(Field::focusKeyword) | std::views::transform([](const BaseField *field) {
+                               return fmt::format("'{}', {}",
+                                                  field->getFieldName(),
+                                                  field == &Field::image ? imageUrl() : field->getFullFieldName());
+                           }) |
+                           std::ranges::to<std::vector>();
 
     return fmt::to_string(fmt::join(formattedFields, ", "));
 }
 
+std::string CollectionModel::writtenJsonObject() {
+    return fmt::format("{}, '{}', {}",
+                       fieldsJsonObject(),
+                       Field::focusKeyword.getFieldName(),
+                       Field::focusKeyword.getFullFieldName());
+}
+
 QuerySet<CollectionModel> CollectionModel::qsData(const std::string &pageAlias, int limit, const bool enabledOnly) {
-    auto columns = allSetFields();
-    std::erase(columns, &Field::image);
+    auto columns = allSetFieldsExcept(Field::image);
+    if(enabledOnly) {
+        std::erase(columns, &Field::focusKeyword);
+    }
 
     QuerySet<CollectionModel> qs(limit, "data");
     qs.order_by(&BaseModel::Field::updatedAt, false)
@@ -136,7 +146,7 @@ std::string CollectionModel::sqlSelectWithItems(const BaseField *field, std::str
         qsItems.filter(&ItemModel::Field::enabled, true);
         qsCollection.filter(&Field::enabled, true);
     }
-    qsCollection.jsonFields(addExtraQuotes(fieldsJsonObject()))
+    qsCollection.jsonFields(addExtraQuotes(enabledOnly ? fieldsJsonObject() : writtenJsonObject()))
         .functions(
             Function(addExtraQuotes(fmt::format(R"( 'items', COALESCE(({}), '[]'::json))", qsItems.buildSelect()))),
             Function(addExtraQuotes(fmt::format("'cover', {}", coverUrl(enabledOnly)))),

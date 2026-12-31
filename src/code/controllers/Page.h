@@ -8,8 +8,9 @@ namespace api::v1 {
     class Page final : public drogon::HttpController<Page>, public BaseCRUD<PageModel, Page> {
     public:
         METHOD_LIST_BEGIN
+        METHOD_ADD(Page::getPublicList, "", drogon::Get, drogon::Options);
         METHOD_ADD(Page::getOne, "{1}", drogon::Get, drogon::Options);
-        METHOD_ADD(Page::getOne,
+        METHOD_ADD(Page::getOneAdmin,
                    "admin/{1}",
                    drogon::Get,
                    drogon::Options,
@@ -41,8 +42,14 @@ namespace api::v1 {
                    "api::v1::filters::AdminFilter");
         METHOD_LIST_END
 
+        // Live pages only, by id or slug.
         void getOne(const drogon::HttpRequestPtr &req,
                     std::function<void(const drogon::HttpResponsePtr &)> &&callback,
-                    std::string &&stringId) const;
+                    std::string &&stringId) const override;
+        void getOneAdmin(const drogon::HttpRequestPtr &req,
+                         std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                         std::string &&stringId) const;
+        void getPublicList(const drogon::HttpRequestPtr &req,
+                           std::function<void(const drogon::HttpResponsePtr &)> &&callback) const;
     };
 }

@@ -47,7 +47,16 @@ class CollectionControllerTest : public BaseTestClass<CollectionControllerTest, 
     }
 
     void setupExpectedValues() override {
-        optionalKeys = {"meta_description", "tagline", "theme_heading", "theme_body", "scripture_quote", "image"};
+        optionalKeys = {"meta_description",
+                        "tagline",
+                        "theme_heading",
+                        "theme_body",
+                        "scripture_quote",
+                        "image",
+                        "meta_title",
+                        "focus_keyword"};
+        expectedValues["meta_title"] = "mock meta title";
+        expectedValues["focus_keyword"] = "mock focus keyword";
         setContent(expectedValues,
                    "mock tagline",
                    "mock theme heading",
@@ -68,6 +77,8 @@ class CollectionControllerTest : public BaseTestClass<CollectionControllerTest, 
                    "new mock theme body",
                    "the Lord's new quote",
                    imageUrl("collections/new.jpg"));
+        updatedValues["meta_title"] = "new mock meta title";
+        updatedValues["focus_keyword"] = "new mock focus keyword";
         updatedValues["title"] = "new mock title";
         updatedValues["slug"] = "new-mock-slug";
         updatedValues["description"] = "new mock description";
@@ -84,6 +95,7 @@ class CollectionControllerTest : public BaseTestClass<CollectionControllerTest, 
         getOneValues["enabled"] = true;
 
         setFirstContent(getOneValues);
+        getOneValues["meta_title"] = "Collection meta title 1";
         getOneValues["cover"] = imageUrl("collections/image1.jpg");
         getOneValues["items_count"] = 1;
 
@@ -94,6 +106,7 @@ class CollectionControllerTest : public BaseTestClass<CollectionControllerTest, 
     void setupGetOneAdmin() override {
         setupGetOneValues();
         getOneAdminValues = getOneValues;
+        getOneAdminValues["focus_keyword"] = "collection focus 1";
         getOneAdminValues["items"].append(collectionItem(2, false));
         getOneAdminValues["items_count"] = 2;
     }
@@ -110,6 +123,7 @@ class CollectionControllerTest : public BaseTestClass<CollectionControllerTest, 
         collection["meta_description"] = "Collection meta 1";
         collection["enabled"] = true;
         setFirstContent(collection);
+        collection["meta_title"] = "Collection meta title 1";
         collection["cover"] = imageUrl("collections/image1.jpg");
         collection["items_count"] = 1;
 
@@ -214,6 +228,20 @@ public:
         EXPECT_EQ(response["items"][0]["src"], Json::Value(""));
     }
 
+    // checkJsonValue ignores keys it does not expect, so a key that must not be there needs its own check.
+    void testPublicHasNoFocusKeyword() {
+        const auto detail = responseAfter({}, [this](Callback &&callback) {
+            controller.getOne(*reqPtr, std::move(callback), "collection1");
+        });
+        const auto list = responseAfter({}, [this](Callback &&callback) {
+            controller.getList(*reqPtr, std::move(callback));
+        });
+
+        EXPECT_EQ(detail.toStyledString().find("focus_keyword"), std::string::npos);
+        EXPECT_EQ(list.toStyledString().find("focus_keyword"), std::string::npos);
+        EXPECT_EQ(list["data"][0]["meta_title"].asString(), "Collection meta title 1");
+    }
+
     // A client that knows nothing of the new fields still creates a collection; they are stored empty.
     void testCreateWithoutContent201() {
         setupExpectedValues();
@@ -223,6 +251,8 @@ public:
         }
         setContent(expectedValues, "", "", "", "", "");
         expectedValues["meta_description"] = "";
+        expectedValues["meta_title"] = "";
+        expectedValues["focus_keyword"] = "";
         createWithBody(body);
     }
 
@@ -355,4 +385,8 @@ TEST_F(CollectionControllerTest, PublicListCoverSkipsHiddenWorks) {
 
 TEST_F(CollectionControllerTest, NoPictureAtAll) {
     testNoPictureAtAll();
+}
+
+TEST_F(CollectionControllerTest, PublicHasNoFocusKeyword) {
+    testPublicHasNoFocusKeyword();
 }

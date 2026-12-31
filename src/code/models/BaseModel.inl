@@ -198,6 +198,57 @@ namespace api::v1 {
     }
 
     template<class T>
+    std::vector<const BaseField *> BaseModel<T>::allSetFieldsExcept(const BaseField &hidden) {
+        auto fields = allSetFields();
+        std::erase(fields, &hidden);
+        return fields;
+    }
+
+    template<class T>
+    const Json::Value *BaseModel<T>::optionalValue(const Json::Value &json, const BaseField &field) {
+        if(!json.isMember(field.getFieldName())) {
+            keptFields.insert(&field);
+            return nullptr;
+        }
+        return &json[field.getFieldName()];
+    }
+
+    template<class T>
+    void BaseModel<T>::readText(const Json::Value &json, const BaseField &field, std::string &target) {
+        if(const auto *value = optionalValue(json, field)) {
+            target = value->asString();
+        }
+    }
+
+    template<class T>
+    void BaseModel<T>::readChoice(const Json::Value &json,
+                                  const BaseField &field,
+                                  const std::initializer_list<std::string_view> choices,
+                                  std::string &target) {
+        const auto *value = optionalValue(json, field);
+        if(!value || value->isNull() || (value->isString() && value->asString().empty())) {
+            keptFields.insert(&field);
+            return;
+        }
+        if(value->isString() && std::ranges::find(choices, value->asString()) != choices.end()) {
+            target = value->asString();
+            return;
+        }
+        missingFields[field.getFieldName()] =
+            fmt::format("{} must be one of: {}", field.getFieldName(), fmt::join(choices.begin(), choices.end(), ", "));
+    }
+
+    template<class T>
+    std::string BaseModel<T>::jsonObjectOf(const std::vector<const BaseField *> &fields) {
+        auto formattedFields = fields | std::views::transform([](const BaseField *field) {
+                                   return fmt::format("'{}', {}", field->getFieldName(), field->getFullFieldName());
+                               }) |
+                               std::ranges::to<std::vector>();
+
+        return fmt::to_string(fmt::join(formattedFields, ", "));
+    }
+
+    template<class T>
     std::string BaseModel<T>::fieldsJsonObject() {
         std::string str;
         const typename T::Field field;

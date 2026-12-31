@@ -78,11 +78,12 @@ $$
 
 -- Mock data for collection
         INSERT INTO collection (title, slug, description, meta_description, enabled, tagline, theme_heading,
-                                theme_body, scripture_quote, image)
+                                theme_body, scripture_quote, image, meta_title, focus_keyword)
         VALUES ('Collection1', 'collection1', 'Collection description 1', 'Collection meta 1', true, 'Tagline 1',
-                'Theme heading 1', 'Theme body 1', 'The Lord''s quote 1', 'collections/image1.jpg'),
+                'Theme heading 1', 'Theme body 1', 'The Lord''s quote 1', 'collections/image1.jpg',
+                'Collection meta title 1', 'collection focus 1'),
                ('Collection2', 'collection2', 'Collection description 2', 'Collection meta 2', false, '', '', '', '',
-                '');
+                '', '', '');
 
 -- Mock data for collection_item (item 1 appears in both collections)
         INSERT INTO collection_item (collection_id, item_id)
