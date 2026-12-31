@@ -406,6 +406,12 @@ void api::v1::BaseCRUD<T, R>::handleSqlError(
         auto resp = drogon::HttpResponse::newHttpResponse();
         resp->setStatusCode(drogon::HttpStatusCode::k404NotFound);
         (*callbackPtr)(resp);
+    } else if(errorMsg.contains("journal_post_item_id_fkey")) {
+        Json::Value error;
+        error["error"] = "item_id does not name an item";
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(std::move(error));
+        resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
+        (*callbackPtr)(resp);
     } else if(errorMsg.contains("owner_protected")) {
         Json::Value error;
         error["error"] = "The owner's account cannot be deleted";
