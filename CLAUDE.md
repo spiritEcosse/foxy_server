@@ -64,6 +64,29 @@ Docker containers get `PG_DB`/`PG_USER` from `docker-compose.yml`.
 runs in different worktrees can go on at the same time. Tests connect as the system user (`PG_USER` overrides it), which
 needs `CREATEDB`. Running `foxy_tests` directly, without a preset, uses the shared `foxy_tests` database.
 
+## Server for client end-to-end tests
+
+The `ninja-e2e` preset builds with `FOXY_TEST_AUTH=ON`: the server can ask a fake on the same machine about tokens
+instead of Google. It trusts whatever the fake says, listens on loopback only and must never be deployed. The option is
+`OFF` everywhere else except `ninja-asan-ubsan`, which builds it so that its tests run.
+
+```bash
+cmake --preset ninja-e2e && cmake --build --preset ninja-e2e
+scripts/e2e-db.sh [seed.sql ...]   # drops and recreates the database foxy_e2e from migrations/
+FOXY_TEST_TOKENINFO_HOST=http://127.0.0.1:9099 scripts/e2e-server.sh
+```
+
+The server listens on `127.0.0.1:8090` (`FOXY_TEST_PORT`), allows the origins `http://localhost:5175` (storefront) and
+`http://localhost:5176` (admin) and accepts the client ids `e2e-client` and `e2e-admin-client`. It does not read
+`~/.config/foxy_server/env`.
+
+The fake answers `GET /tokeninfo?id_token=<token>` with status 200 and JSON; any other status below 500 except 429
+rejects the token. Every value is a string:
+
+```json
+{"aud": "e2e-client", "email": "shopper@example.com", "email_verified": "true", "given_name": "Test", "family_name": "Shopper"}
+```
+
 ## Database Migrations (Atlas)
 
 Schema changes are managed with [Atlas](https://atlasgo.io) versioned migrations stored in `migrations/`.

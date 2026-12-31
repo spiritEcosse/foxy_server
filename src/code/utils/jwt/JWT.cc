@@ -1,5 +1,6 @@
 #include "utils/jwt/JWT.h"
 #include "utils/config.h"
+#include "utils/testAuth.h"
 #include <cpr/cpr.h>
 #include <drogon/HttpClient.h>
 #include <ranges>
@@ -12,7 +13,8 @@ namespace {
     constexpr double googleTimeoutSeconds = 5.0;
 
     JWT::TokenInfoFetcher &tokenInfoFetcher() {
-        static JWT::TokenInfoFetcher fetcher = JWT::httpTokenInfoFetcher(googleTokenInfoHost, googleTimeoutSeconds);
+        static JWT::TokenInfoFetcher fetcher =
+            JWT::httpTokenInfoFetcher(api::utils::test_auth::tokenInfoHost(googleTokenInfoHost), googleTimeoutSeconds);
         return fetcher;
     }
 

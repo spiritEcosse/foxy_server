@@ -24,6 +24,7 @@
 #include "TestLogin.h"
 #include "TestIdsFilter.h"
 #include "TestConfig.h"
+#include "TestFakeAuth.h"
 #include "utils/config.h"
 #include "cors.h"
 

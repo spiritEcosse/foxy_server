@@ -41,6 +41,13 @@ include(cmake/cpm.cmake)
 include(cmake/cmake-scripts.cmake)
 include(cmake/dependencies.cmake)
 
+# Test builds only: FOXY_TEST_TOKENINFO_HOST names a fake that replaces Google's token check (see utils/testAuth.h).
+option(FOXY_TEST_AUTH "Accept tokens of a fake tokeninfo endpoint. Never for production" OFF)
+if(FOXY_TEST_AUTH)
+    message(STATUS "FOXY_TEST_AUTH is ON: this build must not be deployed")
+    add_compile_definitions(FOXY_TEST_AUTH)
+endif()
+
 # Executable
 file(GLOB_RECURSE RESOURCES src/*.*)
 add_executable(foxy_server ${RESOURCES})

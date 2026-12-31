@@ -1,5 +1,6 @@
 #include "drogon/drogon.h"
 #include "utils/config.h"
+#include "utils/testAuth.h"
 #include "code/cors.h"
 #if defined(SENTRY_DSN)
 #include <sentry.h>
@@ -68,6 +69,18 @@ namespace {
         const auto pgUser = api::v1::getEnv("PG_USER", "foxy");
         app().createDbClient("postgresql", api::v1::getPgHost(), 5432, pgDb, pgUser, "", 1, "", "default", true);
     }
+
+    void addListener() {
+#ifdef FOXY_TEST_AUTH
+        // Loopback only: this build trusts tokens Google never issued.
+        app().addListener("127.0.0.1", api::utils::test_auth::port());
+        // Read here as well, so a wrong value stops the start and not the first sign-in.
+        const auto host = api::utils::test_auth::tokenInfoHost("Google");
+        LOG_WARN << "TEST BUILD (FOXY_TEST_AUTH), never deploy it. Tokens are verified by: " << host;
+#else
+        app().addListener("0.0.0.0", 8080);
+#endif
+    }
 }  // namespace
 
 int main() {
@@ -79,11 +92,14 @@ int main() {
         registerRoutes();
         app().setClientMaxBodySize(20 * 1024 * 1024);
         app().setThreadNum(std::thread::hardware_concurrency() + 2);
-        app().addListener("0.0.0.0", 8080);
+        addListener();
         app().run();
 #if defined(SENTRY_DSN)
         sentry_close();
 #endif
+    } catch(const api::v1::ConfigError &e) {
+        std::cerr << e.what() << std::endl;
+        return 1;
     } catch(...) {
         std::cerr << "Unhandled exception in main" << std::endl;
     }
