@@ -33,15 +33,16 @@ The server needs runtime env vars for Google client IDs, storage and CORS origin
 Keep them in `~/.config/foxy_server/env` (`chmod 600`), one file shared by all worktrees. A `.env` in a checkout is optional and overrides it.
 
 ```bash
-# Option 1: direnv (recommended — auto-loads on cd)
-direnv allow   # once per worktree; needs direnv and its shell hook
-
-# Option 2: manual export
-set -a; . ~/.config/foxy_server/env; set +a
+# direnv loads them on cd. Once per Debian/Ubuntu machine:
+scripts/setup-direnv.sh
+# Elsewhere: install direnv and its shell hook, then once per worktree
+direnv allow
 
 # Then run
 ./build/debug/foxy_server
 ```
+
+The direnv hook runs only in an interactive shell. Over `ssh`, in agent shells and in scripts, start the server with `scripts/run-server.sh [debug|release|prod]`, which loads the variables with `direnv exec`.
 
 **SENTRY_DSN** is the one exception — it must be set *before* cmake if Sentry integration is needed, because it controls conditional compilation (`#if defined(SENTRY_DSN)`).
 
