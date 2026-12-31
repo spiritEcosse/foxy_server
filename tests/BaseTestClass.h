@@ -4,6 +4,7 @@
 #include "drogon/HttpRequest.h"
 #include "drogon/drogon.h"
 #include <ranges>
+#include <set>
 #include "utils/config.h"
 
 #include <future>
@@ -37,6 +38,8 @@ public:
     Json::Value getOneValues = {};
     Json::Value getListValues = {};
     Json::Value getOneAdminValues = {};
+    // Keys of expectedValues that a request may leave out.
+    std::set<std::string, std::less<>> optionalKeys;
 
     virtual void setupExpectedValues() = 0;
     virtual void setupUpdatedValues() = 0;
@@ -278,9 +281,10 @@ public:
                 const Json::StreamWriterBuilder builder;
                 const std::string jsonString = writeString(builder, *responseJson);
                 std::cout << jsonString << std::endl;
-                auto filteredKeys = expectedValues.getMemberNames() | std::views::filter([](std::string_view key) {
-                                        return key != "id" && key != "enabled" && key != "status";
-                                    });
+                auto filteredKeys =
+                    expectedValues.getMemberNames() | std::views::filter([this](std::string_view key) {
+                        return key != "id" && key != "enabled" && key != "status" && !optionalKeys.contains(key);
+                    });
                 for(const auto& key: filteredKeys) {
                     EXPECT_EQ(responseJson->operator[](key).asString(), fmt::format("{} is required", key));
                 }

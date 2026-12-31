@@ -4,7 +4,6 @@
 #include "models/ItemModel.h"
 #include "models/CollectionItemModel.h"
 #include "utils/config.h"
-#include <fmt/format.h>
 
 using namespace api::v1;
 using namespace drogon::orm;
@@ -21,7 +20,7 @@ void Collection::getOne(const drogon::HttpRequestPtr &req,
         return;
     }
 
-    const std::string query = CollectionModel().sqlSelectOne(&CollectionModel::Field::slug, std::move(stringId), {});
+    const std::string query = CollectionModel().sqlSelectPublic(std::move(stringId));
     executeSqlQuery(callbackPtr, query);
 }
 
@@ -33,11 +32,7 @@ void Collection::getListAdmin(const drogon::HttpRequestPtr &req,
     int limit = parseLimit(req->getParameter("limit"), 25);
     auto qsPage = CollectionModel::qsPage(page, limit);
 
-    QuerySet<CollectionModel> qs(limit, "data");
-    qs.order_by(&BaseModel<CollectionModel>::Field::updatedAt, false)
-        .order_by(&BaseModel<CollectionModel>::Field::id, false)
-        .only(CollectionModel::allSetFields())
-        .offset(fmt::format("((SELECT * FROM {}) - 1) * {}", qsPage.alias(), limit));
+    auto qs = CollectionModel::qsData(qsPage.alias(), limit, false);
 
     executeSqlQuery(callbackPtr,
                     BuildComplexQueries::buildQuery(CollectionModel::qsCount(), std::move(qsPage), std::move(qs)));
