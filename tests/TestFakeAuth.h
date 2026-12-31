@@ -64,10 +64,10 @@ TEST_F(FakeAuthTest, RejectsEveryOtherAddress) {
                                 "http://127.0.0.1:0",
                                 "http://127.0.0.1:65536",
                                 "http://127.0.0.1:9099/",
-                                "http://127.0.0.1:9099@example.com",
+                                "http://127.0.0.1:9099@example.com",  // NOSONAR: a rejected input, not a password
                                 "http://127.0.0.1.example.com:9099",
                                 "http://localhost.example.com:9099",
-                                "http://10.0.0.1:9099",
+                                "http://10.0.0.1:9099",  // NOSONAR: a rejected input, never contacted
                                 "https://127.0.0.1:9099",
                                 "127.0.0.1:9099"}) {
         EXPECT_FALSE(api::utils::test_auth::isLoopbackHttpUrl(url)) << url;
