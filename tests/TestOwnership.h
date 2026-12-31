@@ -193,7 +193,7 @@ TEST_F(OwnershipTest, UnknownItemCannotBeAdded) {
     expectNotFound(drogon::Post, "/api/v1/basketitem", body);
 }
 
-// The latest financial details of the fixtures carry a tax rate of 10.
+// The latest financial details of the fixtures carry a tax rate of 0.10.
 TEST_F(OwnershipTest, OrderAmountsAndStateAreSetByTheServer) {
     ASSERT_EQ(call(drogon::Post, "/api/v1/basketitem", basketItem(3))->getStatusCode(), drogon::k201Created);
     Json::Value body = order(3, 2);
@@ -205,9 +205,9 @@ TEST_F(OwnershipTest, OrderAmountsAndStateAreSetByTheServer) {
     EXPECT_EQ(json["status"].asString(), "Ordered");
     EXPECT_FALSE(json["returned"].asBool());
     EXPECT_DOUBLE_EQ(json["total_ex_taxes"].asDouble(), 100.0);
-    EXPECT_DOUBLE_EQ(json["tax_rate"].asDouble(), 10.0);
-    EXPECT_DOUBLE_EQ(json["taxes"].asDouble(), 1000.0);
-    EXPECT_DOUBLE_EQ(json["total"].asDouble(), 1100.0);
+    EXPECT_DOUBLE_EQ(json["tax_rate"].asDouble(), 0.1);
+    EXPECT_DOUBLE_EQ(json["taxes"].asDouble(), 10.0);
+    EXPECT_DOUBLE_EQ(json["total"].asDouble(), 110.0);
 }
 
 TEST_F(OwnershipTest, OrderNeedsOnlyBasketAndAddress) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "models/BaseModel.h"
+#include <charconv>
 
 namespace api::v1 {
     class FinancialDetailsModel final : public BaseModel<FinancialDetailsModel> {
@@ -34,6 +35,7 @@ namespace api::v1 {
             validateField(Field::gatewayMerchantId.getFieldName(), gatewayMerchantId, missingFields);
             validateField(Field::merchantId.getFieldName(), merchantId, missingFields);
             validateField(Field::merchantName.getFieldName(), merchantName, missingFields);
+            validateTaxRate();
         }
 
         std::string taxRate;
@@ -42,5 +44,22 @@ namespace api::v1 {
         std::string merchantId;
         std::string merchantName;
         [[nodiscard]] SetMapFieldTypes getObjectValues() const;
+
+    private:
+        // The highest standard VAT rate in the EU is 27%.
+        static constexpr double maxTaxRate = 0.3;
+
+        // Order amounts are multiplied by the rate, so it is a fraction. The cap refuses a percentage such as 15,
+        // and a 1 meant as 1%.
+        void validateTaxRate() {
+            if(taxRate.empty())
+                return;  // already reported as required
+            double rate = 0;
+            const char *const end = taxRate.data() + taxRate.size();
+            const auto [last, error] = std::from_chars(taxRate.data(), end, rate);
+            // Negated as a whole so that "nan" is refused too.
+            if(error != std::errc{} || last != end || !(rate >= 0 && rate <= maxTaxRate))
+                missingFields[Field::taxRate.getFieldName()] = "tax_rate must be a number from 0 to 0.3";
+        }
     };
 }
