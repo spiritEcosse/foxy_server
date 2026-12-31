@@ -15,7 +15,8 @@
         "CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS": "clang-scan-deps",
         "CMAKE_CXX_FLAGS": "-stdlib=libc++",
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++ -lc++abi",
-        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/CPM"
+        "CPM_SOURCE_CACHE": "${sourceDir}/.cache/CPM",
+        "FOXY_TEST_AUTH": "OFF"
       }
     },
     {
@@ -40,6 +41,7 @@
       "inherits": "base",
       "binaryDir": "${sourceDir}/build/asan-ubsan",
       "cacheVariables": {
+        "FOXY_TEST_AUTH": "ON",
         "CMAKE_BUILD_TYPE": "Debug",
         "ENABLE_TESTS": "ON",
         "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer",
@@ -67,12 +69,21 @@
       "inherits": "base",
       "binaryDir": "${sourceDir}/build/prod",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "ninja-e2e",
+      "displayName": "Ninja end-to-end server",
+      "description": "Server for client end-to-end tests: accepts a fake Google tokeninfo. Never deploy it",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build/e2e",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "FOXY_TEST_AUTH": "ON" }
     }
   ],
   "buildPresets": [
     { "name": "ninja-debug",   "configurePreset": "ninja-debug",   "jobs": 12 },
     { "name": "ninja-release", "configurePreset": "ninja-release", "jobs": 12 },
     { "name": "ninja-prod",    "configurePreset": "ninja-prod",    "jobs": 12 },
+    { "name": "ninja-e2e",     "configurePreset": "ninja-e2e",     "jobs": 12 },
     { "name": "ninja-asan-ubsan", "configurePreset": "ninja-asan-ubsan", "jobs": 12 },
     { "name": "ninja-tsan",    "configurePreset": "ninja-tsan",    "jobs": 12 }
   ],
