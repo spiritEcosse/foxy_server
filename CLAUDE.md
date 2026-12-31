@@ -30,16 +30,18 @@ cmake --build build/release --target clang-format
 
 The server needs runtime env vars for Google client IDs, storage and CORS origins. DB connects via unix socket with defaults (`foxy`/`foxy`).
 
-Keep them in `~/.config/foxy_server/env` (`chmod 600`), one file shared by all worktrees. A `.env` in a checkout is optional and overrides it.
+Keep them in `~/.config/foxy_server/env` (`chmod 600`), one file shared by all worktrees.
+
+To load it in every bash shell, put this line at the top of `~/.bashrc`, above the interactive-shell check, so that `ssh <host> <command>` gets the variables too:
 
 ```bash
-# Option 1: direnv (recommended — auto-loads on cd)
-direnv allow   # once per worktree; needs direnv and its shell hook
+[ -f ~/.config/foxy_server/env ] && { set -a; . ~/.config/foxy_server/env; set +a; }
+```
 
-# Option 2: manual export
+Without it, load the file in the current shell before running the server:
+
+```bash
 set -a; . ~/.config/foxy_server/env; set +a
-
-# Then run
 ./build/debug/foxy_server
 ```
 

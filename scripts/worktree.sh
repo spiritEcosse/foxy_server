@@ -34,20 +34,6 @@ print_info() {
     return 0
 }
 
-# Trust the worktree's .envrc, which loads ~/.config/foxy_server/env
-allow_direnv() {
-    local worktree_path="$1"
-
-    if command -v direnv &>/dev/null; then
-        print_info "Running direnv allow in worktree..."
-        (cd "$worktree_path" && direnv allow)
-        print_success "direnv allow done — env vars will auto-load on cd"
-    else
-        print_warning "direnv not installed — run 'direnv allow' manually after cd"
-    fi
-    return 0
-}
-
 # Show usage information
 show_usage() {
     echo "Git Worktree Helper"
@@ -118,8 +104,6 @@ add_worktree() {
     print_success "Worktree created successfully!"
     print_info "Branch: $branch_name"
     print_info "Path: $(realpath "$worktree_path")"
-
-    allow_direnv "$worktree_path"
 
     print_info "To switch to the worktree: cd $worktree_path"
     return 0
