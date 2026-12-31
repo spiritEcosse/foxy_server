@@ -2,34 +2,44 @@
 #include "utils/request/Request.h"
 #include "orm/QuerySet.h"
 #include "models/MediaModel.h"
-#include "utils/config.h"
 #include <fmt/format.h>
 
 using namespace api::v1;
 using namespace drogon::orm;
+
+std::map<std::string, std::string, std::less<>>
+Item::convertSafeStringMapToStdMap(const drogon::SafeStringMap<std::string> &safeMap) const {
+    auto params = BaseCRUD::convertSafeStringMapToStdMap(safeMap);
+    // The base class drops "sort"; the item lists are ordered by it.
+    if(const auto sort = safeMap.find("sort"); sort != safeMap.end()) {
+        params["sort"] = sort->second;
+    }
+    return params;
+}
+
+void Item::getList(const drogon::HttpRequestPtr &req,
+                   std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
+    BaseCRUD::getList(req, std::move(callback));
+}
 
 void Item::getListAdmin(const drogon::HttpRequestPtr &req,
                         std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
     const int page = parsePage(req->getParameter("page"));
-    int limit = parseLimit(req->getParameter("limit"), 25);
-    auto qsPage = ItemModel::qsPage(page, limit);
-
-    QuerySet<ItemModel> qs(limit, "data");
-    const auto &orderByItemField = &BaseModel<ItemModel>::Field::updatedAt;
-    const auto &itemID = &BaseModel<ItemModel>::Field::id;
-    qs.left_join<MediaModel>(MediaModel::qsMediaMinSort(),
-                             "image_media",
-                             fmt::format("AND {0}.type = 'image' AND {0}.row_num = 1", "image_media"))
-        .order_by(orderByItemField, false)
-        .order_by(itemID, false)
-        .only(ItemModel::allSetFields())
-        .functions(Function(fmt::format("format_src(image_media.src, '{}') as src", getEnv("APP_CLOUD_NAME"))))
-        .offset(fmt::format("((SELECT * FROM {}) - 1) * {}", qsPage.alias(), limit));
+    const int limit = parseLimit(req->getParameter("limit"), 25);
 
     executeSqlQuery(callbackPtr,
-                    BuildComplexQueries::buildQuery(ItemModel::qsCount(), std::move(qsPage), std::move(qs)));
+                    ItemModel::sqlSelectAdminList(page, limit, convertSafeStringMapToStdMap(req->getParameters())));
+}
+
+void Item::getRelated(const drogon::HttpRequestPtr &,
+                      std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                      std::string &&stringId) const {
+    const auto callbackPtr =
+        std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    const auto &filterKey = parseId(stringId) ? &BaseModel<ItemModel>::Field::id : &ItemModel::Field::slug;
+    executeSqlQuery(callbackPtr, ItemModel::sqlSelectRelated(filterKey, stringId));
 }
 
 void Item::getOne(const drogon::HttpRequestPtr &req,
@@ -71,7 +81,8 @@ void Item::getOneAdmin(const drogon::HttpRequestPtr &req,
     qsItem.filter(&BaseModel<ItemModel>::Field::id, std::move(stringId))
         .jsonFields(addExtraQuotes(ItemModel().writtenJsonObject()))
         .functions(
-            Function(addExtraQuotes(fmt::format(R"('media', COALESCE(({}), '[]'::json))", qsMedia.buildSelect()))));
+            Function(addExtraQuotes(fmt::format(R"('media', COALESCE(({}), '[]'::json))", qsMedia.buildSelect()))),
+            Function(addExtraQuotes(ItemModel::collectionsJson(false))));
 
     executeSqlQuery(callbackPtr, qsItem.buildSelectOne());
 }

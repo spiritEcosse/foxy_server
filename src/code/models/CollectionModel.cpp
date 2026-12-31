@@ -93,13 +93,22 @@ QuerySet<CollectionModel> CollectionModel::qsData(const std::string &pageAlias, 
     return qs;
 }
 
-std::string
-CollectionModel::sqlSelectList(const int page,
-                               int limit,
-                               [[maybe_unused]] const std::map<std::string, std::string, std::less<>> &params) {
+std::string CollectionModel::sqlSelectList(const int page,
+                                           int limit,
+                                           const std::map<std::string, std::string, std::less<>> &params) {
+    auto count = qsCount();
     auto qsPage = CollectionModel::qsPage(page, limit);
     auto qs = qsData(qsPage.alias(), limit, true);
-    return BuildComplexQueries::buildQuery(qsCount(), std::move(qsPage), std::move(qs));
+    // The whole of "q", as typed, in the title or the tagline.
+    if(const auto query = params.find("q"); query != params.end() && !query->second.empty()) {
+        const auto condition = fmt::format("{0} ILIKE '{2}' OR {1} ILIKE '{2}'",
+                                           Field::title.getFullFieldName(),
+                                           Field::tagline.getFullFieldName(),
+                                           likeContains(query->second));
+        count.filter(WhereClause::condition(condition));
+        qs.filter(WhereClause::condition(condition));
+    }
+    return BuildComplexQueries::buildQuery(std::move(count), std::move(qsPage), std::move(qs));
 }
 
 std::string

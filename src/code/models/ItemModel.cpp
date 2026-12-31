@@ -7,6 +7,7 @@
 #include "utils/db/StringUtils.h"
 #include "utils/config.h"
 #include <fmt/format.h>
+#include <sstream>
 
 using namespace api::v1;
 
@@ -139,15 +140,7 @@ QuerySet<ItemModel> ItemModel::qsCount() {
     return std::move(qsCount.filter(&Field::enabled, true).functions(Function("count(*)::integer")));
 }
 
-std::string ItemModel::sqlSelectList(const int page,
-                                     int limit,
-                                     [[maybe_unused]] const std::map<std::string, std::string, std::less<>> &params) {
-    const auto &orderByItem = &BaseModel::Field::updatedAt;
-    auto qsPage = ItemModel::qsPage(page, limit);
-
-    std::string media_video = "media_video";
-    const auto &itemID = &BaseModel::Field::id;
-    auto mediaItemID = MediaModel::Field::itemId.getFullFieldName();
+QuerySet<ItemModel> ItemModel::qsCards(const int limit) {
     QuerySet<MediaModel> qsMedia = MediaModel::qsMediaMinSort();
     std::string mediaAlias = qsMedia.getAlias();
 
@@ -159,14 +152,142 @@ std::string ItemModel::sqlSelectList(const int page,
                                "video_media",
                                fmt::format(R"(AND {0}.type = 'video' AND {0}.row_num = 1)", "video_media"))
         .filter(&Field::enabled, true)
-        .order_by(orderByItem, false)
-        .order_by(itemID, false)
         .only(publicFields())
         .functions(Function(fmt::format("format_src({}.src, '{}') as src", "image_media", getEnv("APP_CLOUD_NAME"))))
         .functions(
-            Function(fmt::format("format_src({}.src, '{}') as src_video", "video_media", getEnv("APP_BUCKET_HOST"))))
+            Function(fmt::format("format_src({}.src, '{}') as src_video", "video_media", getEnv("APP_BUCKET_HOST"))));
+    return qs;
+}
+
+void ItemModel::sortBy(QuerySet<ItemModel> &qs, const std::string_view sort) {
+    if(sort == "new") {
+        qs.order_by(Function(fmt::format("COALESCE({}, 0)", Field::year.getFullFieldName())), false);
+    } else if(sort == "price_asc" || sort == "price_desc") {
+        qs.order_by(&Field::price, sort == "price_asc");
+    } else {
+        // "featured", and whatever else was asked for.
+        qs.order_by(&BaseModel::Field::updatedAt, false);
+    }
+    qs.order_by(&BaseModel::Field::id, false);
+}
+
+std::vector<std::string> ItemModel::listConditions(const std::map<std::string, std::string, std::less<>> &params,
+                                                   const bool forAdmin) {
+    // Enough for any search a person types, and a limit on what one request can make the database do.
+    constexpr int maxWords = 20;
+    const auto inCollection = [forAdmin](const std::string &condition) {
+        return fmt::format("EXISTS (SELECT 1 FROM collection_item JOIN collection ON collection.id = "
+                           "collection_item.collection_id WHERE collection_item.item_id = item.id AND {}{})",
+                           condition,
+                           forAdmin ? "" : " AND collection.enabled");
+    };
+    std::vector<std::string> conditions;
+
+    if(const auto query = params.find("q"); query != params.end()) {
+        std::istringstream words(query->second);
+        std::string word;
+        for(int count = 0; count < maxWords && words >> word; ++count) {
+            const auto pattern = likeContains(word);
+            const auto holds = [&pattern](const std::string_view column) {
+                return fmt::format("{} ILIKE '{}'", column, pattern);
+            };
+            std::vector<std::string> places{holds("item.title"), holds("item.medium")};
+            if(forAdmin) {
+                places.push_back(holds("item.sku"));
+            } else {
+                places.insert(places.end(),
+                              {holds("item.dimensions"),
+                               holds("item.scripture_quote"),
+                               holds("item.artist_note"),
+                               holds("item.year::text"),
+                               inCollection(holds("collection.title"))});
+            }
+            conditions.push_back(fmt::format("{}", fmt::join(places, " OR ")));
+        }
+    }
+
+    if(const auto collection = params.find("collection"); collection != params.end() && !collection->second.empty()) {
+        const int id = parseId(collection->second);
+        conditions.push_back(
+            inCollection(id ? fmt::format("collection.id = {}", id)
+                            : fmt::format("collection.slug = '{}'", addExtraQuotes(collection->second))));
+    }
+
+    if(const auto ids = params.find("ids"); ids != params.end()) {
+        // listLimit() has already refused anything but a list of ids.
+        const auto values = parseIds(ids->second);
+        conditions.push_back(values.empty() ? "false" : fmt::format("item.id IN ({})", fmt::join(values, ",")));
+    }
+
+    return conditions;
+}
+
+std::string
+ItemModel::sqlSelectList(const int page, int limit, const std::map<std::string, std::string, std::less<>> &params) {
+    auto count = ItemModel::qsCount();
+    // A work without an image is not listed, so it is not counted either.
+    count.filter(
+        WhereClause::condition("EXISTS (SELECT 1 FROM media WHERE media.item_id = item.id AND media.type = 'image')"));
+    auto qsPage = ItemModel::qsPage(page, limit);
+    auto qs = qsCards(limit);
+    for(const auto &condition: listConditions(params, false)) {
+        count.filter(WhereClause::condition(condition));
+        qs.filter(WhereClause::condition(condition));
+    }
+    const auto sort = params.find("sort");
+    sortBy(qs, sort != params.end() ? sort->second : "");
+    qs.offset(fmt::format("((SELECT * FROM {}) - 1) * {}", qsPage.alias(), limit));
+    return BuildComplexQueries::buildQuery(std::move(count), std::move(qsPage), std::move(qs));
+}
+
+std::string ItemModel::sqlSelectAdminList(const int page,
+                                          int limit,
+                                          const std::map<std::string, std::string, std::less<>> &params) {
+    // The admin sees hidden items, so they are counted too.
+    QuerySet<ItemModel> count("total", false, true);
+    count.functions(Function("count(*)::integer"));
+    auto qsPage = ItemModel::qsPage(page, limit);
+
+    QuerySet<ItemModel> qs(limit, "data");
+    qs.left_join<MediaModel>(MediaModel::qsMediaMinSort(),
+                             "image_media",
+                             fmt::format("AND {0}.type = 'image' AND {0}.row_num = 1", "image_media"))
+        .order_by(&BaseModel::Field::updatedAt, false)
+        .order_by(&BaseModel::Field::id, false)
+        .only(allSetFields())
+        .functions(Function(fmt::format("format_src(image_media.src, '{}') as src", getEnv("APP_CLOUD_NAME"))))
         .offset(fmt::format("((SELECT * FROM {}) - 1) * {}", qsPage.alias(), limit));
-    return BuildComplexQueries::buildQuery(qsCount(), std::move(qsPage), std::move(qs));
+    for(const auto &condition: listConditions(params, true)) {
+        count.filter(WhereClause::condition(condition));
+        qs.filter(WhereClause::condition(condition));
+    }
+    return BuildComplexQueries::buildQuery(std::move(count), std::move(qsPage), std::move(qs));
+}
+
+std::string ItemModel::sqlSelectRelated(const BaseField *field, const std::string &value) {
+    constexpr int related = 4;
+    auto qs = qsCards(related);
+    qs.filter(WhereClause::condition(
+        "item.id <> (SELECT id FROM source) AND EXISTS (SELECT 1 FROM collection_item AS own "
+        "JOIN collection_item AS other ON other.collection_id = own.collection_id "
+        "JOIN collection ON collection.id = own.collection_id "
+        "WHERE own.item_id = item.id AND other.item_id = (SELECT id FROM source) AND collection.enabled)"));
+    sortBy(qs, "featured");
+
+    return fmt::format("WITH source AS (SELECT item.id FROM item WHERE {} = '{}' AND item.enabled), data AS ({}) "
+                       "SELECT json_build_object('data', COALESCE((SELECT json_agg(data.*) FROM data), '[]')) "
+                       "FROM source",
+                       field->getFullFieldName(),
+                       addExtraQuotes(value),
+                       qs.buildSelect());
+}
+
+std::string ItemModel::collectionsJson(const bool enabledOnly) {
+    return fmt::format("'collections', COALESCE((SELECT json_agg(json_build_object('id', collection.id, 'title', "
+                       "collection.title, 'slug', collection.slug) ORDER BY collection.id) FROM collection_item "
+                       "JOIN collection ON collection.id = collection_item.collection_id "
+                       "WHERE collection_item.item_id = item.id{}), '[]'::json)",
+                       enabledOnly ? " AND collection.enabled" : "");
 }
 
 std::string ItemModel::sqlSelectOne(const BaseField *field,
@@ -182,7 +303,8 @@ std::string ItemModel::sqlSelectOne(const BaseField *field,
         .filter(&Field::enabled, true)
         .jsonFields(addExtraQuotes(fieldsJsonObject()))
         .functions(
-            Function(addExtraQuotes(fmt::format(R"( 'media', COALESCE(({}), '[]'::json))", qsMedia.buildSelect()))));
+            Function(addExtraQuotes(fmt::format(R"( 'media', COALESCE(({}), '[]'::json))", qsMedia.buildSelect()))),
+            Function(addExtraQuotes(collectionsJson(true))));
 
     return qsItem.buildSelectOne();
 }

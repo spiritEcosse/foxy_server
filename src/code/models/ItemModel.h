@@ -90,8 +90,21 @@ namespace api::v1 {
         [[nodiscard]] static std::vector<const BaseField *> publicFields();
         [[nodiscard]] std::string fieldsJsonObject() override;
         [[nodiscard]] std::string writtenJsonObject() override;
+        [[nodiscard]] static std::string
+        sqlSelectAdminList(int page, int limit, const std::map<std::string, std::string, std::less<>> &params);
+        // Up to four works that share a collection with this one; no row when the public cannot see it.
+        [[nodiscard]] static std::string sqlSelectRelated(const BaseField *field, const std::string &value);
+        // "'collections', ..." for the JSON object of one item.
+        [[nodiscard]] static std::string collectionsJson(bool enabledOnly);
 
     private:
+        // The rows of a public list: what a card of a work needs.
+        [[nodiscard]] static QuerySet<ItemModel> qsCards(int limit);
+        static void sortBy(QuerySet<ItemModel> &qs, std::string_view sort);
+        // The conditions that the "q", "collection" and "ids" parameters put on a list.
+        [[nodiscard]] static std::vector<std::string>
+        listConditions(const std::map<std::string, std::string, std::less<>> &params, bool forAdmin);
+
         // The value of an optional field, or nullptr, noting the field as kept, when the body does not mention it.
         [[nodiscard]] const Json::Value *optionalValue(const Json::Value &json, const BaseField &field);
         void readText(const Json::Value &json, const BaseField &field, std::string &target);
