@@ -7,6 +7,7 @@
 #include "utils/db/StringUtils.h"
 #include "utils/config.h"
 #include <fmt/format.h>
+#include <chrono>
 #include <sstream>
 
 using namespace api::v1;
@@ -40,19 +41,22 @@ ItemModel::ItemModel(const Json::Value &json) : BaseModel(json) {
     if(const auto *value = optionalValue(json, Field::enabled)) {
         enabled = value->asBool();
     }
-    if(const auto *value = optionalValue(json, Field::shippingProfileId)) {
-        shippingProfileId = value->asInt();
-    }
+    // Delivery estimates are counted from the profile, so it is required like the title.
+    shippingProfileId = json[Field::shippingProfileId.getFieldName()].asInt();
     if(const auto *value = optionalValue(json, Field::year); value && !value->isNull()) {
-        if(value->isInt() && value->asInt() >= 1 && value->asInt() <= 9999) {
+        const auto today = std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now());
+        const int thisYear = static_cast<int>(std::chrono::year_month_day{today}.year());
+        if(value->isInt() && value->asInt() >= 1 && value->asInt() <= thisYear) {
             year = value->asInt();
         } else {
-            missingFields[Field::year.getFieldName()] = "year must be a whole number from 1 to 9999";
+            missingFields[Field::year.getFieldName()] =
+                fmt::format("year must be a whole number from 1 to {}", thisYear);
         }
     }
 
     validateField(Field::title.getFieldName(), title, missingFields);
     validateField(Field::slug.getFieldName(), slug, missingFields);
+    validateField(Field::shippingProfileId.getFieldName(), shippingProfileId, missingFields);
     validateField(Field::price.getFieldName(), price, missingFields);
 }
 
@@ -75,7 +79,7 @@ BaseModel<ItemModel>::SetMapFieldTypes ItemModel::getObjectValues() const {
             {&Field::description, description},
             {&Field::metaDescription, metaDescription},
             {&Field::slug, slug},
-            {&Field::shippingProfileId, numberOrNull(shippingProfileId)},
+            {&Field::shippingProfileId, shippingProfileId},
             {&Field::enabled, enabled},
             {&Field::price, price},
             {&Field::medium, medium},
