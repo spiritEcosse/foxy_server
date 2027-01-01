@@ -14,8 +14,7 @@ ALTER TABLE item
     ADD COLUMN meta_title      TEXT NOT NULL DEFAULT '',
     ADD COLUMN focus_keyword   TEXT NOT NULL DEFAULT '',
     ALTER COLUMN description SET DEFAULT '',
-    ALTER COLUMN meta_description SET DEFAULT '',
-    ALTER COLUMN shipping_profile_id DROP NOT NULL;
+    ALTER COLUMN meta_description SET DEFAULT '';
 
 ALTER TABLE media
     ADD COLUMN alt TEXT NOT NULL DEFAULT '';
