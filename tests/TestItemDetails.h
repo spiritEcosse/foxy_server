@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include "TestOwnership.h"
 
 // Artwork details, availability and what the public may see of an item, over HTTP.
@@ -19,6 +20,7 @@ public:
         body["title"] = "Still Water";
         body["slug"] = slug;
         body["price"] = 300;
+        body["shipping_profile_id"] = 1;
         return body;
     }
 
@@ -78,16 +80,15 @@ TEST_F(ItemDetailsTest, DetailsAreSavedAndReadByAdmin) {
     expectValues(read(fmt::format("/api/v1/item/admin/{}", item["id"].asInt())), added);
 }
 
-TEST_F(ItemDetailsTest, TitleSlugAndPriceAreEnough) {
+TEST_F(ItemDetailsTest, TitleSlugPriceAndShippingProfileAreEnough) {
     const auto item = create(minimalItem("details-minimal"));
 
     EXPECT_EQ(item["availability"].asString(), "available");
     EXPECT_EQ(item["orientation"].asString(), "portrait");
     EXPECT_TRUE(item["enabled"].asBool()) << "a new item is shown unless the request says otherwise";
-    for(const auto *const key: {"year", "shipping_profile_id"}) {
-        ASSERT_TRUE(item.isMember(key)) << key;
-        EXPECT_TRUE(item[key].isNull()) << key;
-    }
+    ASSERT_TRUE(item.isMember("year"));
+    EXPECT_TRUE(item["year"].isNull());
+    EXPECT_EQ(item["shipping_profile_id"].asInt(), 1);
     for(const auto *const key: {"medium", "dimensions", "sku", "description", "meta_description", "meta_title"}) {
         ASSERT_TRUE(item.isMember(key)) << key;
         EXPECT_EQ(item[key].asString(), "") << key;
@@ -142,7 +143,6 @@ TEST_F(ItemDetailsTest, UpdateKeepsOptionalFieldsItDoesNotMention) {
         body[key] = added[key];
     body["description"] = "Kept description";
     body["meta_description"] = "Kept meta";
-    body["shipping_profile_id"] = 1;
     body["enabled"] = false;
     const int id = create(body)["id"].asInt();
 
@@ -156,7 +156,6 @@ TEST_F(ItemDetailsTest, UpdateKeepsOptionalFieldsItDoesNotMention) {
     expectValues(item, added);
     EXPECT_EQ(item["description"].asString(), "Kept description");
     EXPECT_EQ(item["meta_description"].asString(), "Kept meta");
-    EXPECT_EQ(item["shipping_profile_id"].asInt(), 1);
     EXPECT_FALSE(item["enabled"].asBool());
 }
 
@@ -165,21 +164,57 @@ TEST_F(ItemDetailsTest, UpdateClearsFieldsItEmpties) {
     const auto added = details();
     for(const auto &key: added.getMemberNames())
         body[key] = added[key];
-    body["shipping_profile_id"] = 1;
     const int id = create(body)["id"].asInt();
 
     auto update = minimalItem("details-cleared");
     update["medium"] = "";
     update["year"] = Json::nullValue;
-    update["shipping_profile_id"] = Json::nullValue;
     ASSERT_EQ(call(drogon::Put, fmt::format("/api/v1/item/admin/{}", id), update, admin)->getStatusCode(),
               drogon::k200OK);
 
     const auto item = read(fmt::format("/api/v1/item/admin/{}", id));
     EXPECT_EQ(item["medium"].asString(), "");
     EXPECT_TRUE(item["year"].isNull());
-    EXPECT_TRUE(item["shipping_profile_id"].isNull());
     EXPECT_EQ(item["sku"].asString(), "FFA-001");
+}
+
+// Delivery estimates are counted from the shipping profile, so no work is saved without one.
+TEST_F(ItemDetailsTest, ShippingProfileIsRequired) {
+    const int id = create(minimalItem("details-shipped"))["id"].asInt();
+
+    auto missing = minimalItem("details-unshipped");
+    missing.removeMember("shipping_profile_id");
+    auto empty = minimalItem("details-unshipped");
+    empty["shipping_profile_id"] = Json::nullValue;
+
+    for(const auto &body: {missing, empty}) {
+        for(const auto &[method, path]: {std::pair{drogon::Post, std::string("/api/v1/item/admin")},
+                                         std::pair{drogon::Put, fmt::format("/api/v1/item/admin/{}", id)}}) {
+            const auto resp = call(method, path, body, admin);
+            ASSERT_EQ(resp->getStatusCode(), drogon::k400BadRequest) << path << " " << body.toStyledString();
+            EXPECT_TRUE((*resp->getJsonObject()).isMember("shipping_profile_id")) << path;
+        }
+    }
+}
+
+TEST_F(ItemDetailsTest, YearCannotBeInTheFuture) {
+    const auto today = std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now());
+    const int thisYear = static_cast<int>(std::chrono::year_month_day{today}.year());
+
+    auto body = minimalItem("details-this-year");
+    body["year"] = thisYear;
+    const auto item = create(body);
+    EXPECT_EQ(item["year"].asInt(), thisYear);
+
+    body["year"] = thisYear + 1;
+    const auto update = call(drogon::Put, fmt::format("/api/v1/item/admin/{}", item["id"].asInt()), body, admin);
+    body["slug"] = "details-next-year";
+    const auto added = call(drogon::Post, "/api/v1/item/admin", body, admin);
+    for(const auto &resp: {update, added}) {
+        ASSERT_EQ(resp->getStatusCode(), drogon::k400BadRequest);
+        EXPECT_EQ((*resp->getJsonObject())["year"].asString(),
+                  fmt::format("year must be a whole number from 1 to {}", thisYear));
+    }
 }
 
 TEST_F(ItemDetailsTest, UnknownChoicesAreRejected) {
