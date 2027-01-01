@@ -46,6 +46,7 @@ class BasketItemControllerTest : public BaseTestClass<BasketItemControllerTest, 
         item1_details["shipping_profile_id"] = 1;
         item1_details["slug"] = "item1";
         item1_details["src"] = "media1.png";
+        item1_details["alt"] = "Alt 1";
         item1_details["title"] = "Item1";
 
         item1["item"] = item1_details;
@@ -66,6 +67,7 @@ class BasketItemControllerTest : public BaseTestClass<BasketItemControllerTest, 
         item2_details["shipping_profile_id"] = 2;
         item2_details["slug"] = "item2";
         item2_details["src"] = "media2.png";
+        item2_details["alt"] = "Alt 2";
         item2_details["title"] = "Item2";
 
         item2["item"] = item2_details;
