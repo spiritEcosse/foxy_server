@@ -27,7 +27,6 @@ namespace api::v1 {
             static inline const auto availability = BaseField("availability", tableName);
             static inline const auto artistNote = BaseField("artist_note", tableName);
             static inline const auto scriptureQuote = BaseField("scripture_quote", tableName);
-            static inline const auto imageAlt = BaseField("image_alt", tableName);
             static inline const auto metaTitle = BaseField("meta_title", tableName);
             static inline const auto focusKeyword = BaseField("focus_keyword", tableName);
 
@@ -48,7 +47,7 @@ namespace api::v1 {
                                             &availability,
                                             &artistNote,
                                             &scriptureQuote,
-                                            &imageAlt,
+
                                             &metaTitle,
                                             &focusKeyword};
                 registerFields(fields);
@@ -71,7 +70,6 @@ namespace api::v1 {
         std::string availability = "available";
         std::string artistNote;
         std::string scriptureQuote;
-        std::string imageAlt;
         std::string metaTitle;
         std::string focusKeyword;
 
