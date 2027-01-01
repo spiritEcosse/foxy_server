@@ -52,6 +52,7 @@ public:
         image["type"] = "image";
         image["content_type"] = "image/png";
         image["sort"] = 1;
+        image["alt"] = fmt::format("Alt of {}", itemId);
         EXPECT_EQ(call(drogon::Post, "/api/v1/media/admin", image, admin)->getStatusCode(), drogon::k201Created);
     }
 
@@ -199,6 +200,7 @@ TEST_F(ItemSearchTest, RelatedWorksShareACollection) {
     EXPECT_EQ(ids(related["data"]), std::vector<int>({first, evening}));
     EXPECT_EQ(related["data"][0]["availability"].asString(), "sold");
     EXPECT_TRUE(related["data"][0].isMember("src"));
+    EXPECT_EQ(related["data"][0]["alt"].asString(), fmt::format("Alt of {}", first));
     EXPECT_FALSE(related["data"][0].isMember("focus_keyword"));
     EXPECT_EQ(ids(get(fmt::format("/api/v1/item/{}/related", harbor), {})["data"]), ids(related["data"]));
     EXPECT_TRUE(get("/api/v1/item/quiet-hills/related", {})["data"].empty());
@@ -250,6 +252,9 @@ TEST_F(ItemSearchTest, AdminSearchesAllItemsByTitleMediumAndSku) {
     EXPECT_EQ(listed({{"q", "gouache"}}), std::set<int>({hidden}));
     EXPECT_EQ(listed({{"q", "harbor"}}), std::set<int>({harbor}));
     EXPECT_EQ(listed({{"collection", "collection2"}}), std::set<int>({1}));
+
+    const auto found = get("/api/v1/item/admin", {{"q", "ffa-777"}}, admin);
+    EXPECT_EQ(found["data"][0]["alt"].asString(), fmt::format("Alt of {}", hidden));
 }
 
 TEST_F(ItemSearchTest, CollectionsAreSearchedByTitleAndTagline) {

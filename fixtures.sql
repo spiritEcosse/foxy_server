@@ -14,13 +14,13 @@ $$
 
 -- Mock data for item
         INSERT INTO item (title, meta_description, description, shipping_profile_id, price, slug, enabled, medium,
-                          dimensions, year, sku, edition, orientation, artist_note, scripture_quote, image_alt,
+                          dimensions, year, sku, edition, orientation, artist_note, scripture_quote,
                           meta_title, focus_keyword)
         VALUES ('Item1', 'Meta1', 'Description1', 1, 100.00, 'item1', true, 'Oil on canvas', '36 × 48 in', 2024,
-                'SKU-1', 'Original (1 of 1)', 'landscape', 'Artist note 1', 'The Lord''s verse 1', 'Alt 1',
+                'SKU-1', 'Original (1 of 1)', 'landscape', 'Artist note 1', 'The Lord''s verse 1',
                 'Meta title 1', 'Focus 1'),
                ('Item2', 'Meta2', 'Description2', 2, 200.00, 'item2', false, '', '', NULL, '', '', 'portrait', '', '',
-                '', '', '');
+                '', '');
 
 -- Mock data for user
         INSERT INTO "user" (email, password, first_name, last_name, birthday, has_newsletter)
@@ -38,10 +38,10 @@ $$
                ('Pending', 2, 2, 'Good quality.');
 
 -- Mock data for media
-        INSERT INTO media (src, item_id, sort, type, content_type)
-        VALUES ('media1.png', 1, 1, 'image', 'image/png'),
-               ('media2.png', 2, 2, 'image', 'image/png'),
-               ('media3.mp4', 1, 3, 'video', 'video/mp4');
+        INSERT INTO media (src, item_id, sort, type, content_type, alt)
+        VALUES ('media1.png', 1, 1, 'image', 'image/png', 'Alt 1'),
+               ('media2.png', 2, 2, 'image', 'image/png', 'Alt 2'),
+               ('media3.mp4', 1, 3, 'video', 'video/mp4', '');
 
 -- Mock data for page
         INSERT INTO page (title, slug, meta_description, description, enabled, canonical_url)
