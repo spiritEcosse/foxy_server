@@ -62,7 +62,8 @@ Docker containers get `PG_DB`/`PG_USER` from `docker-compose.yml`.
 
 `ctest --preset …` uses `foxy_tests_<worktree directory>`, creates it on the first run and listens on a free port, so
 runs in different worktrees can go on at the same time. Tests connect as the system user (`PG_USER` overrides it), which
-needs `CREATEDB`. Running `foxy_tests` directly, without a preset, uses the shared `foxy_tests` database.
+needs `CREATEDB`. Running `foxy_tests` directly, without a preset, uses the shared `foxy_tests` database. The setup
+drops the schema, so it refuses a `PG_DB` that does not start with `foxy_tests`.
 
 ## Server for client end-to-end tests
 

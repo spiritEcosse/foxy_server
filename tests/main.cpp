@@ -31,6 +31,7 @@
 #include "TestIdsFilter.h"
 #include "TestConfig.h"
 #include "TestFakeAuth.h"
+#include "TestDatabaseGuard.h"
 #include "utils/config.h"
 #include "cors.h"
 
@@ -39,10 +40,6 @@
 #include <thread>
 #include <libpq-fe.h>
 #include "drogon/drogon_test.h"
-
-struct DbSetupError : public std::runtime_error {
-    using std::runtime_error::runtime_error;
-};
 
 namespace {
     // atlas does not use libpq, so it cannot follow libpq's default socket and needs the host spelled out.
@@ -63,7 +60,7 @@ class DrogonTestEnvironment : public ::testing::Environment {
 public:
     void SetUp() override {
         if(!appRunning.exchange(true)) {
-            const auto pgDb = api::v1::getEnv("PG_DB", "foxy_tests");
+            const auto pgDb = requireTestDatabase(api::v1::getEnv("PG_DB", "foxy_tests"));
             // The system user by default: peer authentication on the socket needs no password and no extra role.
             const auto pgUser = api::v1::getEnv("PG_USER", std::getenv("USER"));
             const auto pgHost = api::v1::getPgHost();
