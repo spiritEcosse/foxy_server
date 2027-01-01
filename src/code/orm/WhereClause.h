@@ -52,7 +52,7 @@ namespace api::v1 {
     class WhereClause final : public BaseClass {
     public:
         enum class LogicalType { SINGLE, AND, OR };
-        enum class ValueType { STRING, SPECIAL, FIELD_COMPARISON, RAW_SQL };
+        enum class ValueType { STRING, SPECIAL, FIELD_COMPARISON, RAW_SQL, CONDITION };
 
         WhereClause(const BaseField* field, std::string value, const Operator op = Operator::EQUALS) :
             BaseClass(), _field(field), _value(std::move(value)), _op(op), _valueType(ValueType::STRING) {}
@@ -79,6 +79,13 @@ namespace api::v1 {
         static WhereClause rawSql(const BaseField* field, std::string sql, const Operator op = Operator::EQUALS) {
             WhereClause clause(field, std::move(sql), op);
             clause._valueType = ValueType::RAW_SQL;
+            return clause;
+        }
+
+        // A whole condition written in SQL; whatever it takes from a request has to be escaped already.
+        static WhereClause condition(std::string sql) {
+            WhereClause clause(nullptr, std::move(sql), Operator::EQUALS);
+            clause._valueType = ValueType::CONDITION;
             return clause;
         }
 
@@ -136,6 +143,11 @@ namespace api::v1 {
 
         // Modified serialization
         void serializeRecursive(std::stringstream& ss) const {
+            if(_valueType == ValueType::CONDITION) {
+                ss << '(' << _value << ')';
+                return;
+            }
+
             // If this is a grouping wrapper, just serialize the first subclause with forced parentheses
             if(isGroupingWrapper()) {
                 _subclauses[0].serializeRecursive(ss);

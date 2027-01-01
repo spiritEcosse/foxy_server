@@ -1,5 +1,12 @@
 #include <gtest/gtest.h>
 #include "TestItem.h"
+#include "TestItemDetails.h"
+#include "TestItemSearch.h"
+#include "TestPageContent.h"
+#include "TestOrderStatus.h"
+#include "TestUserAccount.h"
+#include "TestDashboard.h"
+#include "TestJournal.h"
 #include "TestUser.h"
 #include "TestWorkerThreads.h"
 #include "TestPage.h"

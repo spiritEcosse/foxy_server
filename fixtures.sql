@@ -13,9 +13,14 @@ $$
                ('Profile2', 2, '67890', 3, 15.00);
 
 -- Mock data for item
-        INSERT INTO item (title, meta_description, description, shipping_profile_id, price, slug, enabled)
-        VALUES ('Item1', 'Meta1', 'Description1', 1, 100.00, 'item1', true),
-               ('Item2', 'Meta2', 'Description2', 2, 200.00, 'item2', false);
+        INSERT INTO item (title, meta_description, description, shipping_profile_id, price, slug, enabled, medium,
+                          dimensions, year, sku, edition, orientation, artist_note, scripture_quote, image_alt,
+                          meta_title, focus_keyword)
+        VALUES ('Item1', 'Meta1', 'Description1', 1, 100.00, 'item1', true, 'Oil on canvas', '36 × 48 in', 2024,
+                'SKU-1', 'Original (1 of 1)', 'landscape', 'Artist note 1', 'The Lord''s verse 1', 'Alt 1',
+                'Meta title 1', 'Focus 1'),
+               ('Item2', 'Meta2', 'Description2', 2, 200.00, 'item2', false, '', '', NULL, '', '', 'portrait', '', '',
+                '', '', '');
 
 -- Mock data for user
         INSERT INTO "user" (email, password, first_name, last_name, birthday, has_newsletter)
@@ -63,8 +68,8 @@ $$
 
 -- Mock data for order
         INSERT INTO "order" (status, basket_id, total, total_ex_taxes, tax_rate, taxes, user_id, address_id, returned)
-        VALUES ('Completed', 1, 100.00, 90.00, 0.10, 10.00, 1, 1, false),
-               ('Processing', 2, 200.00, 180.00, 0.10, 20.00, 2, 2, false);
+        VALUES ('Delivered', 1, 100.00, 90.00, 0.10, 10.00, 1, 1, false),
+               ('Crating', 2, 200.00, 180.00, 0.10, 20.00, 2, 2, false);
 
 -- Mock data for financial_details
         INSERT INTO "financial_details" (tax_rate, gateway, gateway_merchant_id, merchant_id, merchant_name)
@@ -73,11 +78,12 @@ $$
 
 -- Mock data for collection
         INSERT INTO collection (title, slug, description, meta_description, enabled, tagline, theme_heading,
-                                theme_body, scripture_quote, image)
+                                theme_body, scripture_quote, image, meta_title, focus_keyword)
         VALUES ('Collection1', 'collection1', 'Collection description 1', 'Collection meta 1', true, 'Tagline 1',
-                'Theme heading 1', 'Theme body 1', 'The Lord''s quote 1', 'collections/image1.jpg'),
+                'Theme heading 1', 'Theme body 1', 'The Lord''s quote 1', 'collections/image1.jpg',
+                'Collection meta title 1', 'collection focus 1'),
                ('Collection2', 'collection2', 'Collection description 2', 'Collection meta 2', false, '', '', '', '',
-                '');
+                '', '', '');
 
 -- Mock data for collection_item (item 1 appears in both collections)
         INSERT INTO collection_item (collection_id, item_id)

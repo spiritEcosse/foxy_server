@@ -434,6 +434,11 @@ namespace api::v1 {
             return *this;
         }
 
+        QuerySet &order_by(Function expression, bool asc = true) {
+            this->orderFields.emplace_back(std::move(expression), asc);
+            return *this;
+        }
+
         template<typename... Args>
         QuerySet &functions(Args &&...args) {
             this->functions_impl(std::forward<Args>(args)...);

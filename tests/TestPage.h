@@ -6,7 +6,33 @@
 #include <gtest/gtest.h>
 
 class PageControllerTest : public BaseTestClass<PageControllerTest, api::v1::Page> {
+    static void setContent(Json::Value &page, const std::string &prefix, const std::string &layout) {
+        for(const auto *const key: {"eyebrow", "intro", "pull_quote", "nav_label", "meta_title", "focus_keyword"}) {
+            page[key] = fmt::format("{} {}", prefix, key);
+        }
+        page["template"] = layout;
+        page["in_footer"] = true;
+        Json::Value section;
+        section["heading"] = fmt::format("{} heading", prefix);
+        section["body"] = fmt::format("{} body", prefix);
+        page["sections"] = Json::arrayValue;
+        page["sections"].append(section);
+    }
+
     void setupExpectedValues() override {
+        optionalKeys = {"description",
+                        "meta_description",
+                        "canonical_url",
+                        "template",
+                        "eyebrow",
+                        "intro",
+                        "sections",
+                        "pull_quote",
+                        "in_footer",
+                        "nav_label",
+                        "meta_title",
+                        "focus_keyword"};
+        setContent(expectedValues, "mock", "policy");
         expectedValues["description"] = "mock description";
         expectedValues["meta_description"] = "mock meta description";
         expectedValues["canonical_url"] = "mock canonical url";
@@ -16,6 +42,7 @@ class PageControllerTest : public BaseTestClass<PageControllerTest, api::v1::Pag
     }
 
     void setupUpdatedValues() override {
+        setContent(updatedValues, "new mock", "about");
         updatedValues["description"] = "new mock description";
         updatedValues["meta_description"] = "new mock meta description";
         updatedValues["canonical_url"] = "new mock canonical url";

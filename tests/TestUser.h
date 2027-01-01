@@ -6,7 +6,21 @@
 #include <gtest/gtest.h>
 
 class UserControllerTest : public BaseTestClass<UserControllerTest, api::v1::User> {
+    static void setAccount(Json::Value &user,
+                           const std::string &role,
+                           const std::string &status,
+                           const std::string &notes,
+                           const bool notify) {
+        user["role"] = role;
+        user["status"] = status;
+        user["notes"] = notes;
+        user["notify_orders"] = notify;
+        user["notify_drops"] = notify;
+    }
+
     void setupExpectedValues() override {
+        optionalKeys = {"birthday", "role", "status", "notes", "notify_orders", "notify_drops"};
+        setAccount(expectedValues, "editor", "active", "mock notes", false);
         expectedValues["email"] = "mock email";
         expectedValues["first_name"] = "mock first name";
         expectedValues["last_name"] = "mock last name";
@@ -14,6 +28,7 @@ class UserControllerTest : public BaseTestClass<UserControllerTest, api::v1::Use
     }
 
     void setupUpdatedValues() override {
+        setAccount(updatedValues, "admin", "suspended", "new mock notes", true);
         updatedValues["email"] = "new mock email";
         updatedValues["first_name"] = "new mock first name";
         updatedValues["last_name"] = "new mock last name";

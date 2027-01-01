@@ -21,9 +21,10 @@ namespace api::v1 {
             static inline const auto sort = BaseField("sort", tableName);
             static inline const auto type = BaseField("type", tableName);
             static inline const auto contentType = BaseField("content_type", tableName);
+            static inline const auto alt = BaseField("alt", tableName);
 
             Field() : BaseModel::Field() {
-                constexpr std::array fields{&src, &itemId, &sort, &type, &contentType};
+                constexpr std::array fields{&src, &itemId, &sort, &type, &contentType, &alt};
                 registerFields(fields);
             }
         };
@@ -31,6 +32,7 @@ namespace api::v1 {
         std::string src;
         std::string type;
         std::string contentType;
+        std::string alt;
         int itemId = 0;
         int sort = 0;
 
@@ -40,6 +42,11 @@ namespace api::v1 {
             sort = json[Field::sort.getFieldName()].asInt();
             type = json[Field::type.getFieldName()].asString();
             contentType = json[Field::contentType.getFieldName()].asString();
+            if(json.isMember(Field::alt.getFieldName())) {
+                alt = json[Field::alt.getFieldName()].asString();
+            } else {
+                keptFields.insert(&Field::alt);
+            }
 
             validateField(Field::src.getFieldName(), src, missingFields);
             validateField(Field::contentType.getFieldName(), contentType, missingFields);

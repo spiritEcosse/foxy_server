@@ -18,7 +18,9 @@ namespace api::v1 {
     std::string BaseModel<T>::sqlDeleteMultiple(const std::vector<int> &ids) {
         auto sql = fmt::format(R"(DELETE FROM "{}" WHERE {} IN ( )", T::tableName, T::Field::id.getFullFieldName());
 
-        sql.append(ids | std::views::transform([](int id) { return std::to_string(id); }) |
+        sql.append(ids | std::views::transform([](int id) {
+                       return std::to_string(id);
+                   }) |
                    std::views::join_with(',') | std::ranges::to<std::string>());
         sql.append(");");
         return sql;
@@ -39,8 +41,11 @@ namespace api::v1 {
         } else if constexpr(std::is_same_v<Type, bool>) {
             return arg ? "true" : "false";
         } else if constexpr(std::is_same_v<Type, std::vector<std::string>>) {
-            return "{" + (arg | std::views::transform([](const auto& str) { return addExtraQuotes(str); }) |
-                          std::views::join_with(',') | std::ranges::to<std::string>()) +
+            return "{" +
+                   (arg | std::views::transform([](const auto &str) {
+                        return addExtraQuotes(str);
+                    }) |
+                    std::views::join_with(',') | std::ranges::to<std::string>()) +
                    "}";
         } else {
             return std::string(arg);
@@ -69,6 +74,8 @@ namespace api::v1 {
     template<class T>
     void BaseModel<T>::sqlUpdateSingle(const T &item, TransparentMap &uniqueColumns) {
         for(const auto &[key, value]: item.getObjectValues()) {
+            if(item.keptFields.contains(key))
+                continue;
             std::visit(
                 [&item, &uniqueColumns, &key, this](const auto &arg) {
                     if(const std::string data = variantToSqlString(arg); data != "Null") {
@@ -89,15 +96,17 @@ namespace api::v1 {
                            T::tableName,
                            fieldsToString(),
                            sqlInsertSingle(item),
-                           fieldsJsonObject());
+                           writtenJsonObject());
     }
 
     template<class T>
     std::string BaseModel<T>::sqlInsertMultiple(const std::vector<T> &items) {
         std::string sql = fmt::format(R"(INSERT INTO "{}" ({}) VALUES )", T::tableName, fieldsToString());
-        sql.append(items | std::views::transform([this](const auto& item) { return sqlInsertSingle(item); }) |
+        sql.append(items | std::views::transform([this](const auto &item) {
+                       return sqlInsertSingle(item);
+                   }) |
                    std::views::join_with(',') | std::ranges::to<std::string>());
-        sql.append(" RETURNING json_build_object(" + fieldsJsonObject() + ")");
+        sql.append(" RETURNING json_build_object(" + writtenJsonObject() + ")");
         return sql;
     }
 
@@ -112,8 +121,12 @@ namespace api::v1 {
     std::string BaseModel<T>::sqlUpdateMultiple(const std::vector<T> &items) {
         std::string sql = fmt::format(R"(UPDATE "{}" SET )", T::tableName);
         TransparentMap uniqueColumns;
-        std::ranges::for_each(items, [this, &uniqueColumns](const auto& item) { sqlUpdateSingle(item, uniqueColumns); });
-        auto ids = items | std::views::transform([](const auto& item) { return std::to_string(item.id); }) |
+        std::ranges::for_each(items, [this, &uniqueColumns](const auto &item) {
+            sqlUpdateSingle(item, uniqueColumns);
+        });
+        auto ids = items | std::views::transform([](const auto &item) {
+                       return std::to_string(item.id);
+                   }) |
                    std::views::join_with(',') | std::ranges::to<std::string>();
         for(const auto &[key, value]: uniqueColumns) {
             sql.append(fmt::format("{} = CASE {} ELSE {} END,", key, value, key));
@@ -121,7 +134,7 @@ namespace api::v1 {
         sql.pop_back();
 
         sql.append(fmt::format(" WHERE {} IN ({}) ", T::Field::id.getFullFieldName(), ids));
-        sql.append(fmt::format(" RETURNING json_build_object({});", fieldsJsonObject()));
+        sql.append(fmt::format(" RETURNING json_build_object({});", writtenJsonObject()));
         return sql;
     }
 
@@ -165,7 +178,7 @@ namespace api::v1 {
             .only(allSetFields())
             .order_by(orderField, isAsc)
             .order_by(&T::Field::id, false);
-        applyFilters(qs, qsCount, params);
+        T::applyFilters(qs, qsCount, params);
         return BuildComplexQueries::buildQuery(std::move(qsCount), std::move(qsPage), std::move(qs));
     }
 
@@ -185,6 +198,64 @@ namespace api::v1 {
     }
 
     template<class T>
+    std::vector<const BaseField *> BaseModel<T>::allSetFieldsExcept(const BaseField &hidden) {
+        auto fields = allSetFields();
+        std::erase(fields, &hidden);
+        return fields;
+    }
+
+    template<class T>
+    const Json::Value *BaseModel<T>::optionalValue(const Json::Value &json, const BaseField &field) {
+        if(!json.isMember(field.getFieldName())) {
+            keptFields.insert(&field);
+            return nullptr;
+        }
+        return &json[field.getFieldName()];
+    }
+
+    template<class T>
+    void BaseModel<T>::readText(const Json::Value &json, const BaseField &field, std::string &target) {
+        if(const auto *value = optionalValue(json, field)) {
+            target = value->asString();
+        }
+    }
+
+    template<class T>
+    void BaseModel<T>::readFlag(const Json::Value &json, const BaseField &field, bool &target) {
+        if(const auto *value = optionalValue(json, field)) {
+            target = value->asBool();
+        }
+    }
+
+    template<class T>
+    void BaseModel<T>::readChoice(const Json::Value &json,
+                                  const BaseField &field,
+                                  const std::initializer_list<std::string_view> choices,
+                                  std::string &target) {
+        const auto *value = optionalValue(json, field);
+        if(!value || value->isNull() || (value->isString() && value->asString().empty())) {
+            keptFields.insert(&field);
+            return;
+        }
+        if(value->isString() && std::ranges::find(choices, value->asString()) != choices.end()) {
+            target = value->asString();
+            return;
+        }
+        missingFields[field.getFieldName()] =
+            fmt::format("{} must be one of: {}", field.getFieldName(), fmt::join(choices.begin(), choices.end(), ", "));
+    }
+
+    template<class T>
+    std::string BaseModel<T>::jsonObjectOf(const std::vector<const BaseField *> &fields) {
+        auto formattedFields = fields | std::views::transform([](const BaseField *field) {
+                                   return fmt::format("'{}', {}", field->getFieldName(), field->getFullFieldName());
+                               }) |
+                               std::ranges::to<std::vector>();
+
+        return fmt::to_string(fmt::join(formattedFields, ", "));
+    }
+
+    template<class T>
     std::string BaseModel<T>::fieldsJsonObject() {
         std::string str;
         const typename T::Field field;
@@ -192,6 +263,11 @@ namespace api::v1 {
             str += fmt::format(R"('{}', {}, )", fieldName, baseField->getFullFieldName());
         }
         return str.substr(0, str.size() - 2);
+    }
+
+    template<class T>
+    std::string BaseModel<T>::writtenJsonObject() {
+        return fieldsJsonObject();
     }
 
     template<class T>

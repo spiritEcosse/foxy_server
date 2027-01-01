@@ -45,7 +45,8 @@ public:
                                                               : "test-admin-client";
         const auto *const verified = token == "unverified-token" ? "false" : "true";
         response.status_code = 200;
-        response.text = fmt::format(R"({{"aud":"{}","email":"{}","email_verified":"{}"}})",
+        response.text = fmt::format(R"({{"aud":"{}","email":"{}","email_verified":"{}",)"
+                                    R"("given_name":"Test","family_name":"Person"}})",
                                     audience,
                                     token == "stranger-token" ? "stranger@example.com"
                                     : admin                   ? "user1@example.com"

@@ -4,6 +4,7 @@
 #include "models/BaseModelImpl.h"
 #include "utils/request/Request.h"
 #include <algorithm>
+#include <set>
 
 namespace api::v1 {
 
@@ -11,6 +12,7 @@ namespace api::v1 {
     class BaseModel : public BaseModelImpl {
     public:
         using BaseModelImpl::BaseModelImpl;
+
         struct Field {
             static inline const auto id = BaseField("id", T::tableName);
             static inline const auto createdAt = BaseField("created_at", T::tableName);
@@ -32,6 +34,8 @@ namespace api::v1 {
         };
 
         Json::Value missingFields;
+        // Columns that the body of this record does not mention, so that an update leaves them as they are.
+        std::set<const BaseField *> keptFields;
         std::chrono::system_clock::time_point updatedAt;
         std::chrono::system_clock::time_point createdAt;
         int id = 0;
@@ -61,13 +65,30 @@ namespace api::v1 {
                                                        const std::map<std::string, std::string, std::less<>> &params);
         [[nodiscard]] virtual std::string fieldsToString();
         [[nodiscard]] virtual std::string fieldsJsonObject();
+        // What an insert or an update answers with.
+        [[nodiscard]] virtual std::string writtenJsonObject();
         [[nodiscard]] virtual std::string sqlDelete(int id);
         [[nodiscard]] virtual std::string sqlDeleteMultiple(const std::vector<int> &ids);
 
         [[nodiscard]] static std::vector<const BaseField *> allSetFields();
+        // allSetFields() without one that not everybody may see.
+        [[nodiscard]] static std::vector<const BaseField *> allSetFieldsExcept(const BaseField &hidden);
         static void applyFilters(QuerySet<T> &qs,
                                  QuerySet<T> &qsCount,
                                  const std::map<std::string, std::string, std::less<>> &params);
+
+    protected:
+        // The value of an optional field, or nullptr, noting the field as kept, when the body does not mention it.
+        [[nodiscard]] const Json::Value *optionalValue(const Json::Value &json, const BaseField &field);
+        void readText(const Json::Value &json, const BaseField &field, std::string &target);
+        void readFlag(const Json::Value &json, const BaseField &field, bool &target);
+        // One of the given words. null and "" mean that nothing was chosen: a new record gets the default that
+        // target holds, an update keeps what is stored.
+        void readChoice(const Json::Value &json,
+                        const BaseField &field,
+                        std::initializer_list<std::string_view> choices,
+                        std::string &target);
+        [[nodiscard]] static std::string jsonObjectOf(const std::vector<const BaseField *> &fields);
     };
 }
 

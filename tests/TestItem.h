@@ -6,7 +6,53 @@
 #include <gtest/gtest.h>
 
 class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Item> {
+    static void setDetails(Json::Value &item,
+                           const std::string &prefix,
+                           const int year,
+                           const std::string &orientation,
+                           const std::string &availability) {
+        for(const auto *const key:
+            {"medium", "dimensions", "sku", "edition", "artist_note", "scripture_quote", "image_alt", "meta_title"}) {
+            item[key] = fmt::format("{} {}", prefix, key);
+        }
+        item["year"] = year;
+        item["orientation"] = orientation;
+        item["availability"] = availability;
+    }
+
+    // What fixtures.sql holds for item 1.
+    static void setFixtureDetails(Json::Value &item) {
+        item["medium"] = "Oil on canvas";
+        item["dimensions"] = "36 × 48 in";
+        item["year"] = 2024;
+        item["sku"] = "SKU-1";
+        item["edition"] = "Original (1 of 1)";
+        item["orientation"] = "landscape";
+        item["availability"] = "available";
+        item["artist_note"] = "Artist note 1";
+        item["scripture_quote"] = "The Lord's verse 1";
+        item["image_alt"] = "Alt 1";
+        item["meta_title"] = "Meta title 1";
+    }
+
     void setupExpectedValues() override {
+        optionalKeys = {"description",
+                        "meta_description",
+                        "shipping_profile_id",
+                        "medium",
+                        "dimensions",
+                        "year",
+                        "sku",
+                        "edition",
+                        "orientation",
+                        "availability",
+                        "artist_note",
+                        "scripture_quote",
+                        "image_alt",
+                        "meta_title",
+                        "focus_keyword"};
+        setDetails(expectedValues, "mock", 2025, "square", "sold");
+        expectedValues["focus_keyword"] = "mock focus_keyword";
         expectedValues["description"] = "mock description";
         expectedValues["meta_description"] = "mock meta description";
         expectedValues["price"] = 100.0;
@@ -17,6 +63,8 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
     }
 
     void setupUpdatedValues() override {
+        setDetails(updatedValues, "new mock", 2026, "landscape", "prints_only");
+        updatedValues["focus_keyword"] = "new mock focus_keyword";
         updatedValues["description"] = "new mock description";
         updatedValues["meta_description"] = "new mock meta description";
         updatedValues["price"] = 200.0;
@@ -27,6 +75,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
     }
 
     void setupGetOneValues() override {
+        setFixtureDetails(getOneValues);
         getOneValues["description"] = "Description1";
         getOneValues["meta_description"] = "Meta1";
         getOneValues["slug"] = "item1";
@@ -63,6 +112,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         Json::Value data = Json::arrayValue;
 
         Json::Value item;
+        setFixtureDetails(item);
         item["description"] = "Description1";
         item["enabled"] = true;
         item["id"] = 1;
@@ -82,6 +132,8 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
     }
 
     void setupGetOneAdmin() override {
+        setFixtureDetails(getOneAdminValues);
+        getOneAdminValues["focus_keyword"] = "Focus 1";
         getOneAdminValues["description"] = "Description1";
         getOneAdminValues["enabled"] = true;
         getOneAdminValues["id"] = 1;

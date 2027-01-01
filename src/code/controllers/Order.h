@@ -41,6 +41,12 @@ namespace api::v1 {
                    drogon::Options,
                    "api::v1::filters::JwtGoogleFilter",
                    "api::v1::filters::AdminFilter");
+        METHOD_ADD(Order::updateStatus,
+                   "admin/{1}/status",
+                   drogon::Put,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::AdminFilter");
         METHOD_ADD(Order::updateItem,
                    "admin/{1}",
                    drogon::Put,
@@ -66,6 +72,11 @@ namespace api::v1 {
                    "api::v1::filters::JwtGoogleFilter",
                    "api::v1::filters::AdminFilter");
         METHOD_LIST_END
+
+        // Moves an order to its next stage: {status, tracking_carrier, tracking_number, refund_reference, note}.
+        void updateStatus(const drogon::HttpRequestPtr &req,
+                          std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                          const std::string &stringId) const;
 
         // Creates an order for a basket of the user: only the basket and the address come from the body,
         // the amounts follow from the items and the latest financial details, and the state is that of a new order.
