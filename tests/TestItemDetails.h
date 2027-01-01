@@ -35,7 +35,6 @@ public:
         body["availability"] = "reserved";
         body["artist_note"] = "Painted by the lake";
         body["scripture_quote"] = "Be still, and know that I am God";
-        body["image_alt"] = "A lake at dawn";
         body["meta_title"] = "Still Water, an original oil";
         body["focus_keyword"] = "lake painting";
         return body;
@@ -244,6 +243,36 @@ TEST_F(ItemDetailsTest, DisabledItemIsHiddenFromThePublic) {
     EXPECT_EQ(call(drogon::Get, "/api/v1/item/details-hidden", Json::nullValue, "")->getStatusCode(),
               drogon::k404NotFound);
     EXPECT_EQ(read(fmt::format("/api/v1/item/admin/{}", id))["title"].asString(), "Still Water");
+}
+
+// The alt text belongs to the picture, so a work shows the one of its main picture and keeps none of its own.
+TEST_F(ItemDetailsTest, ListShowsTheAltTextOfTheMainPicture) {
+    auto body = minimalItem("details-alt");
+    body["image_alt"] = "Ignored";
+    const auto item = create(body);
+    EXPECT_FALSE(item.isMember("image_alt"));
+    const int id = item["id"].asInt();
+
+    for(const auto &[sort, alt]: {std::pair{2, "From the side"}, std::pair{1, "A lake at dawn"}}) {
+        Json::Value image;
+        image["item_id"] = id;
+        image["src"] = fmt::format("alt{}.png", sort);
+        image["type"] = "image";
+        image["content_type"] = "image/png";
+        image["sort"] = sort;
+        image["alt"] = alt;
+        ASSERT_EQ(call(drogon::Post, "/api/v1/media/admin", image, admin)->getStatusCode(), drogon::k201Created);
+    }
+
+    bool listed = false;
+    const auto list = read("/api/v1/item", "");
+    for(const auto &row: list["data"]) {
+        if(row["id"].asInt() == id) {
+            listed = true;
+            EXPECT_EQ(row["alt"].asString(), "A lake at dawn");
+        }
+    }
+    EXPECT_TRUE(listed) << list.toStyledString();
 }
 
 TEST_F(ItemDetailsTest, MediaKeepsItsAltText) {

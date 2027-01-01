@@ -32,7 +32,6 @@ ItemModel::ItemModel(const Json::Value &json) : BaseModel(json) {
     readText(json, Field::edition, edition);
     readText(json, Field::artistNote, artistNote);
     readText(json, Field::scriptureQuote, scriptureQuote);
-    readText(json, Field::imageAlt, imageAlt);
     readText(json, Field::metaTitle, metaTitle);
     readText(json, Field::focusKeyword, focusKeyword);
     readChoice(json, Field::orientation, {"portrait", "landscape", "square"}, orientation);
@@ -134,7 +133,6 @@ BaseModel<ItemModel>::SetMapFieldTypes ItemModel::getObjectValues() const {
             {&Field::availability, availability},
             {&Field::artistNote, artistNote},
             {&Field::scriptureQuote, scriptureQuote},
-            {&Field::imageAlt, imageAlt},
             {&Field::metaTitle, metaTitle},
             {&Field::focusKeyword, focusKeyword}};
 }
@@ -158,6 +156,7 @@ QuerySet<ItemModel> ItemModel::qsCards(const int limit) {
         .filter(&Field::enabled, true)
         .only(publicFields())
         .functions(Function(fmt::format("format_src({}.src, '{}') as src", "image_media", getEnv("APP_CLOUD_NAME"))))
+        .functions(Function(fmt::format("{}.alt as alt", "image_media")))
         .functions(
             Function(fmt::format("format_src({}.src, '{}') as src_video", "video_media", getEnv("APP_BUCKET_HOST"))));
     return qs;
@@ -260,6 +259,7 @@ std::string ItemModel::sqlSelectAdminList(const int page,
         .order_by(&BaseModel::Field::id, false)
         .only(allSetFields())
         .functions(Function(fmt::format("format_src(image_media.src, '{}') as src", getEnv("APP_CLOUD_NAME"))))
+        .functions(Function("image_media.alt as alt"))
         .offset(fmt::format("((SELECT * FROM {}) - 1) * {}", qsPage.alias(), limit));
     for(const auto &condition: listConditions(params, true)) {
         count.filter(WhereClause::condition(condition));

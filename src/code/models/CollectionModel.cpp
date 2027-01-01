@@ -56,11 +56,11 @@ std::string CollectionModel::itemsCount(const bool enabledOnly) {
                        enabledOnly ? " AND item.enabled" : "");
 }
 
-std::string CollectionModel::itemSrc() {
-    return fmt::format("COALESCE((SELECT format_src(media.src, '{}') FROM media "
+std::string CollectionModel::itemPicture(const std::string_view column) {
+    return fmt::format("COALESCE((SELECT {} FROM media "
                        "WHERE media.item_id = item.id AND media.type = 'image' "
                        "ORDER BY media.sort, media.id LIMIT 1), '')",
-                       getEnv("APP_CLOUD_NAME"));
+                       column);
 }
 
 std::string CollectionModel::fieldsJsonObject() {
@@ -126,9 +126,11 @@ std::string CollectionModel::sqlSelectWithItems(const BaseField *field, std::str
     QuerySet<ItemModel> qsItems(0, ItemModel::tableName, false);
     qsItems.join<CollectionItemModel>()
         .filter(&CollectionItemModel::Field::collectionId, &BaseModel::Field::id)
-        .functions(Function(fmt::format("json_agg(json_build_object({}, 'src', {}) ORDER BY item.id ASC)",
-                                        ItemModel().fieldsJsonObject(),
-                                        itemSrc())));
+        .functions(
+            Function(fmt::format("json_agg(json_build_object({}, 'src', {}, 'alt', {}) ORDER BY item.id ASC)",
+                                 ItemModel().fieldsJsonObject(),
+                                 itemPicture(fmt::format("format_src(media.src, '{}')", getEnv("APP_CLOUD_NAME"))),
+                                 itemPicture("media.alt"))));
 
     QuerySet<CollectionModel> qsCollection(tableName, true, true);
     qsCollection.filter(field, std::move(value));
