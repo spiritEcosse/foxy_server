@@ -63,6 +63,12 @@ namespace api::v1 {
                    "api::v1::filters::AdminFilter");
         METHOD_LIST_END
 
+        // Only an owner makes an account an owner or takes that role away, see also the trigger on users.
+        void createItem(const drogon::HttpRequestPtr &req,
+                        std::function<void(const drogon::HttpResponsePtr &)> &&callback) const override;
+        void updateItem(const drogon::HttpRequestPtr &req,
+                        std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                        const std::string &stringId) const override;
         // A user with the notes, which getOne leaves out.
         void getOneAdmin(const drogon::HttpRequestPtr &req,
                          std::function<void(const drogon::HttpResponsePtr &)> &&callback,

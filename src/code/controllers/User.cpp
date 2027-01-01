@@ -5,6 +5,38 @@
 
 using namespace api::v1;
 
+void User::createItem(const drogon::HttpRequestPtr &req,
+                      std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
+    const auto callbackPtr =
+        std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    getItem(req, callbackPtr, [this, req, callbackPtr](const UserModel &item) {
+        if(item.role == "owner" && !req->attributes()->get<bool>("is_owner"))
+            // The trigger on users, which raises this for an update, does not watch creations.
+            return respondRefusal(*findRefusal("owner_only"), callbackPtr);
+        executeSqlQuery(callbackPtr,
+                        UserModel().sqlInsert(item),
+                        [this](const drogon::orm::Result &r,
+                               std::shared_ptr<std::function<void(const drogon::HttpResponsePtr &)>> created) {
+                            handleSqlResultCreating(r, created);
+                        });
+    });
+}
+
+void User::updateItem(const drogon::HttpRequestPtr &req,
+                      std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                      const std::string &stringId) const {
+    const auto callbackPtr =
+        std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    getItem(req, callbackPtr, [this, req, callbackPtr, id = parseId(stringId)](UserModel item) {
+        if(!id)
+            return respond(callbackPtr, drogon::k404NotFound);
+        item.id = id;
+        UserModel writer;
+        writer.keepOwnerRole = !req->attributes()->get<bool>("is_owner");
+        executeSqlQuery(callbackPtr, writer.sqlUpdate(std::move(item)));
+    });
+}
+
 void User::getOneAdmin(const drogon::HttpRequestPtr &,
                        std::function<void(const drogon::HttpResponsePtr &)> &&callback,
                        std::string &&stringId) const {
