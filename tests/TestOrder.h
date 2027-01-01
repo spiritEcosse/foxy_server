@@ -87,6 +87,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
             basketItem["item"]["shipping_profile_id"] = 2;
             basketItem["item"]["slug"] = "item2";
             basketItem["item"]["src"] = "media2.png";
+            basketItem["item"]["alt"] = "Alt 2";
             basketItem["item"]["title"] = "Item2";
             basketItem["item_id"] = 2;
             basketItem["price"] = 200.0;
@@ -133,6 +134,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
             basketItem["item"]["shipping_profile_id"] = 1;
             basketItem["item"]["slug"] = "item1";
             basketItem["item"]["src"] = "media1.png";
+            basketItem["item"]["alt"] = "Alt 1";
             basketItem["item"]["title"] = "Item1";
             basketItem["item_id"] = 1;
             basketItem["price"] = 100.0;

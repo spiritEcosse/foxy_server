@@ -16,7 +16,8 @@ BaseModel<MediaModel>::SetMapFieldTypes MediaModel::getObjectValues() const {
             {&Field::itemId, itemId},
             {&Field::sort, sort},
             {&Field::contentType, contentType},
-            {&Field::type, type}};
+            {&Field::type, type},
+            {&Field::alt, alt}};
 }
 
 QuerySet<MediaModel> MediaModel::qsMediaMinSort() {

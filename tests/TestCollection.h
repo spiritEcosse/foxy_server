@@ -43,6 +43,7 @@ class CollectionControllerTest : public BaseTestClass<CollectionControllerTest, 
         item["shipping_profile_id"] = id;
         item["enabled"] = enabled;
         item["src"] = fmt::format("media{}.png", id);
+        item["alt"] = fmt::format("Alt {}", id);
         return item;
     }
 
@@ -187,6 +188,7 @@ public:
 
         auto item = collectionItem(2, true);
         item["src"] = "item2-first.png";
+        item["alt"] = "";
         Json::Value expected;
         expected["image"] = "";
         expected["cover"] = imageUrl("item2-first.png");
@@ -212,6 +214,7 @@ public:
 
         EXPECT_EQ(response["cover"], Json::Value(""));
         EXPECT_EQ(response["items"][0]["src"], Json::Value(""));
+        EXPECT_EQ(response["items"][0]["alt"], Json::Value(""));
     }
 
     // A client that knows nothing of the new fields still creates a collection; they are stored empty.
