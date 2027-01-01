@@ -10,7 +10,6 @@ ALTER TABLE item
         CHECK (availability IN ('available', 'reserved', 'sold', 'prints_only')),
     ADD COLUMN artist_note     TEXT NOT NULL DEFAULT '',
     ADD COLUMN scripture_quote TEXT NOT NULL DEFAULT '',
-    ADD COLUMN image_alt       TEXT NOT NULL DEFAULT '',
     ADD COLUMN meta_title      TEXT NOT NULL DEFAULT '',
     ADD COLUMN focus_keyword   TEXT NOT NULL DEFAULT '',
     ALTER COLUMN description SET DEFAULT '',
