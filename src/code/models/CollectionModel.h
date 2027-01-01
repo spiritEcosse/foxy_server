@@ -23,6 +23,8 @@ namespace api::v1 {
             static inline const auto themeBody = BaseField("theme_body", tableName);
             static inline const auto scriptureQuote = BaseField("scripture_quote", tableName);
             static inline const auto image = BaseField("image", tableName);
+            static inline const auto metaTitle = BaseField("meta_title", tableName);
+            static inline const auto focusKeyword = BaseField("focus_keyword", tableName);
 
             Field() : BaseModel::Field() {
                 constexpr std::array fields{&title,
@@ -34,7 +36,9 @@ namespace api::v1 {
                                             &themeHeading,
                                             &themeBody,
                                             &scriptureQuote,
-                                            &image};
+                                            &image,
+                                            &metaTitle,
+                                            &focusKeyword};
                 registerFields(fields);
             }
         };
@@ -50,6 +54,9 @@ namespace api::v1 {
         std::string scriptureQuote;
         // Stored as a path, like media.src, and read back as a URL.
         std::string image;
+        std::string metaTitle;
+        // For the admin only.
+        std::string focusKeyword;
 
         explicit CollectionModel(const Json::Value &json) : BaseModel(json) {
             title = json[Field::title.getFieldName()].asString();
@@ -67,6 +74,9 @@ namespace api::v1 {
                 image.erase(0, prefix.size());
             }
 
+            readText(json, Field::metaTitle, metaTitle);
+            readText(json, Field::focusKeyword, focusKeyword);
+
             validateField(Field::title.getFieldName(), title, missingFields);
             validateField(Field::slug.getFieldName(), slug, missingFields);
             validateField(Field::description.getFieldName(), description, missingFields);
@@ -75,6 +85,7 @@ namespace api::v1 {
         [[nodiscard]] static QuerySet<CollectionModel> qsCount();
 
         [[nodiscard]] std::string fieldsJsonObject() override;
+        [[nodiscard]] std::string writtenJsonObject() override;
         [[nodiscard]] SetMapFieldTypes getObjectValues() const;
         // A page of collections, newest first, to pass to buildQuery. The storefront sees only what is enabled.
         [[nodiscard]] static QuerySet<CollectionModel>

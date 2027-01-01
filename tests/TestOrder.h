@@ -7,7 +7,7 @@
 
 class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::Order> {
     void setupExpectedValues() override {
-        expectedValues["status"] = "Ordered";
+        expectedValues["status"] = "Confirmed";
         expectedValues["basket_id"] = 3;
         expectedValues["total"] = 1.0;
         expectedValues["total_ex_taxes"] = 1.0;
@@ -18,7 +18,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
     }
 
     void setupUpdatedValues() override {
-        updatedValues["status"] = "Shipped";
+        updatedValues["status"] = "Refunded";
         updatedValues["basket_id"] = 4;
         updatedValues["total"] = 2.0;
         updatedValues["total_ex_taxes"] = 2.0;
@@ -34,7 +34,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
         getOneValues["basket_id"] = 1;
         getOneValues["id"] = 1;
         getOneValues["returned"] = false;
-        getOneValues["status"] = "Completed";
+        getOneValues["status"] = "Delivered";
         getOneValues["tax_rate"] = 0.10000000000000001;
         getOneValues["taxes"] = 10.0;
         getOneValues["total"] = 100.0;
@@ -96,7 +96,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
             item["basket_items"].append(basketItem);
             item["id"] = 2;
             item["returned"] = false;
-            item["status"] = "Processing";
+            item["status"] = "Crating";
             item["tax_rate"] = 0.1;
             item["taxes"] = 20.0;
             item["total"] = 200.0;
@@ -143,7 +143,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
             item["basket_items"].append(basketItem);
             item["id"] = 1;
             item["returned"] = false;
-            item["status"] = "Completed";
+            item["status"] = "Delivered";
             item["tax_rate"] = 0.1;
             item["taxes"] = 10.0;
             item["total"] = 100.0;
@@ -193,7 +193,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
         getOneAdminValues["basket_id"] = 1;
         getOneAdminValues["id"] = 1;
         getOneAdminValues["returned"] = false;
-        getOneAdminValues["status"] = "Completed";
+        getOneAdminValues["status"] = "Delivered";
         getOneAdminValues["tax_rate"] = 0.10000000000000001;
         getOneAdminValues["taxes"] = 10.0;
         getOneAdminValues["total"] = 100.0;
@@ -219,7 +219,7 @@ class OrderControllerTest : public BaseTestClass<OrderControllerTest, api::v1::O
         getOneAdminValues["basket_id"] = 1;
         getOneAdminValues["id"] = 1;
         getOneAdminValues["returned"] = false;
-        getOneAdminValues["status"] = "Completed";
+        getOneAdminValues["status"] = "Delivered";
         getOneAdminValues["tax_rate"] = 0.10000000000000001;
         getOneAdminValues["taxes"] = 10.0;
         getOneAdminValues["total"] = 100.0;

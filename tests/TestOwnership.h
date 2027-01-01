@@ -202,7 +202,7 @@ TEST_F(OwnershipTest, OrderAmountsAndStateAreSetByTheServer) {
     const auto created = call(drogon::Post, "/api/v1/order", body);
     ASSERT_EQ(created->getStatusCode(), drogon::k201Created);
     const auto &json = *created->getJsonObject();
-    EXPECT_EQ(json["status"].asString(), "Ordered");
+    EXPECT_EQ(json["status"].asString(), "Confirmed");
     EXPECT_FALSE(json["returned"].asBool());
     EXPECT_DOUBLE_EQ(json["total_ex_taxes"].asDouble(), 100.0);
     EXPECT_DOUBLE_EQ(json["tax_rate"].asDouble(), 0.1);

@@ -14,7 +14,7 @@ void CurrentUserFilter::doFilter(const HttpRequestPtr &request, FilterCallback &
         return reject(request, *callback, k403Forbidden, "Forbidden");
 
     drogon::app().getFastDbClient("default")->execSqlAsync(
-        R"(SELECT id FROM "user" WHERE email = $1)",
+        R"(SELECT id FROM "user" WHERE email = $1 AND status <> 'suspended')",
         [request, callback, next = std::make_shared<FilterChainCallback>(std::move(fccb))](const orm::Result &result) {
             if(result.empty())
                 return reject(request, *callback, k403Forbidden, "Forbidden");

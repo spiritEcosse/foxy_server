@@ -1,24 +1,34 @@
 #include "controllers/Page.h"
 #include "utils/request/Request.h"
-#include "models/MediaModel.h"
 #include <fmt/format.h>
 
 using namespace api::v1;
 using namespace drogon::orm;
 
-void Page::getOne(const drogon::HttpRequestPtr &req,
+void Page::getOne(const drogon::HttpRequestPtr &,
                   std::function<void(const drogon::HttpResponsePtr &)> &&callback,
                   std::string &&stringId) const {
     const auto callbackPtr =
         std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    const auto &filterKey = parseId(stringId) ? &BaseModel<PageModel>::Field::id : &PageModel::Field::slug;
+    executeSqlQuery(callbackPtr, PageModel().sqlSelectPublic(filterKey, std::move(stringId)));
+}
 
-    const bool isInt = parseId(stringId) != 0;
-    if(const auto resp = check404(req, !isInt && PageModel::Field::slug.empty())) {
-        (*callbackPtr)(resp);
-        return;
-    }
+void Page::getOneAdmin(const drogon::HttpRequestPtr &,
+                       std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                       std::string &&stringId) const {
+    const auto callbackPtr =
+        std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    const auto &filterKey = parseId(stringId) ? &BaseModel<PageModel>::Field::id : &PageModel::Field::slug;
+    executeSqlQuery(callbackPtr, PageModel().sqlSelectOne(filterKey, std::move(stringId), {}));
+}
 
-    const auto &filterKey = isInt ? &BaseModel<PageModel>::Field::id : &PageModel::Field::slug;
-    const std::string query = PageModel().sqlSelectOne(filterKey, std::move(stringId), {});
-    executeSqlQuery(callbackPtr, query);
+void Page::getPublicList(const drogon::HttpRequestPtr &req,
+                         std::function<void(const drogon::HttpResponsePtr &)> &&callback) const {
+    const auto callbackPtr =
+        std::make_shared<std::function<void(const drogon::HttpResponsePtr &)>>(std::move(callback));
+    executeSqlQuery(callbackPtr,
+                    PageModel::sqlSelectPublicList(parsePage(req->getParameter("page")),
+                                                   parseLimit(req->getParameter("limit"), 25),
+                                                   convertSafeStringMapToStdMap(req->getParameters())));
 }

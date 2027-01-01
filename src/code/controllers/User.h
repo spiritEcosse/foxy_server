@@ -24,7 +24,14 @@ namespace api::v1 {
                    "api::v1::filters::JwtGoogleFilter",
                    "api::v1::filters::StorefrontFilter",
                    "api::v1::filters::CurrentUserFilter");
-        METHOD_ADD(User::getOne,
+        METHOD_ADD(User::updateOwnNotifications,
+                   "{1}/notifications",
+                   drogon::Put,
+                   drogon::Options,
+                   "api::v1::filters::JwtGoogleFilter",
+                   "api::v1::filters::StorefrontFilter",
+                   "api::v1::filters::CurrentUserFilter");
+        METHOD_ADD(User::getOneAdmin,
                    "admin/{1}",
                    drogon::Get,
                    drogon::Options,
@@ -55,5 +62,14 @@ namespace api::v1 {
                    "api::v1::filters::JwtGoogleFilter",
                    "api::v1::filters::AdminFilter");
         METHOD_LIST_END
+
+        // A user with the notes, which getOne leaves out.
+        void getOneAdmin(const drogon::HttpRequestPtr &req,
+                         std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                         std::string &&stringId) const;
+        // {notify_orders, notify_drops, has_newsletter}: the caller's own switches, and nothing else of the account.
+        void updateOwnNotifications(const drogon::HttpRequestPtr &req,
+                                    std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+                                    const std::string &stringId) const;
     };
 }

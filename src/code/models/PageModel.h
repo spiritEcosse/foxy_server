@@ -19,9 +19,32 @@ namespace api::v1 {
             static inline const auto slug = BaseField("slug", tableName);
             static inline const auto canonicalUrl = BaseField("canonical_url", tableName);
             static inline const auto enabled = BaseField("enabled", tableName);
+            static inline const auto layout = BaseField("template", tableName);
+            static inline const auto eyebrow = BaseField("eyebrow", tableName);
+            static inline const auto intro = BaseField("intro", tableName);
+            static inline const auto sections = BaseField("sections", tableName);
+            static inline const auto pullQuote = BaseField("pull_quote", tableName);
+            static inline const auto inFooter = BaseField("in_footer", tableName);
+            static inline const auto navLabel = BaseField("nav_label", tableName);
+            static inline const auto metaTitle = BaseField("meta_title", tableName);
+            static inline const auto focusKeyword = BaseField("focus_keyword", tableName);
 
             Field() : BaseModel::Field() {
-                constexpr std::array fields{&title, &description, &metaDescription, &slug, &canonicalUrl, &enabled};
+                constexpr std::array fields{&title,
+                                            &description,
+                                            &metaDescription,
+                                            &slug,
+                                            &canonicalUrl,
+                                            &enabled,
+                                            &layout,
+                                            &eyebrow,
+                                            &intro,
+                                            &sections,
+                                            &pullQuote,
+                                            &inFooter,
+                                            &navLabel,
+                                            &metaTitle,
+                                            &focusKeyword};
                 registerFields(fields);
             }
         };
@@ -32,22 +55,35 @@ namespace api::v1 {
         std::string metaDescription;
         std::string canonicalUrl;
         bool enabled = false;
+        // The column "template", a C++ keyword.
+        std::string layout = "standard";
+        std::string eyebrow;
+        std::string intro;
+        // A JSON array of {"heading", "body"} objects, in the order they are shown.
+        std::string sections = "[]";
+        std::string pullQuote;
+        bool inFooter = false;
+        std::string navLabel;
+        std::string metaTitle;
+        std::string focusKeyword;
 
-        explicit PageModel(const Json::Value &json) : BaseModel(json) {
-            title = json[Field::title.getFieldName()].asString();
-            description = json[Field::description.getFieldName()].asString();
-            metaDescription = json[Field::metaDescription.getFieldName()].asString();
-            canonicalUrl = json[Field::canonicalUrl.getFieldName()].asString();
-            slug = json[Field::slug.getFieldName()].asString();
-            enabled = json[Field::enabled.getFieldName()].asBool();
-
-            validateField(Field::title.getFieldName(), title, missingFields);
-            validateField(Field::description.getFieldName(), description, missingFields);
-            validateField(Field::metaDescription.getFieldName(), metaDescription, missingFields);
-            validateField(Field::canonicalUrl.getFieldName(), canonicalUrl, missingFields);
-            validateField(Field::slug.getFieldName(), slug, missingFields);
-        }
+        explicit PageModel(const Json::Value &json);
 
         [[nodiscard]] SetMapFieldTypes getObjectValues() const;
+        // The focus keyword is for the admin only, so this leaves it out.
+        [[nodiscard]] std::string fieldsJsonObject() override;
+        [[nodiscard]] std::string writtenJsonObject() override;
+        // Any page with everything, as an administrator sees it.
+        [[nodiscard]] std::string sqlSelectOne(const BaseField *field,
+                                               std::string &&value,
+                                               const std::map<std::string, std::string, std::less<>> &params) override;
+        // A page that is live.
+        [[nodiscard]] std::string sqlSelectPublic(const BaseField *field, std::string &&value);
+        // Live pages, by id, with what a link to them needs; "in_footer=true" leaves those the footer links to.
+        [[nodiscard]] static std::string
+        sqlSelectPublicList(int page, int limit, const std::map<std::string, std::string, std::less<>> &params);
+
+    private:
+        void readSections(const Json::Value &json);
     };
 }

@@ -4,6 +4,7 @@
 #include "models/UserModel.h"
 #include "models/BasketModel.h"
 #include "models/BasketItemModel.h"
+#include "utils/db/StringUtils.h"
 #include <fmt/format.h>
 
 using namespace api::v1;
@@ -25,7 +26,75 @@ BaseModel<OrderModel>::SetMapFieldTypes OrderModel::getObjectValues() const {
             {&Field::taxes, taxes},
             {&Field::userId, userId},
             {&Field::returned, returned},
-            {&Field::addressId, addressId}};
+            {&Field::addressId, addressId},
+            {&Field::trackingCarrier, trackingCarrier},
+            {&Field::trackingNumber, trackingNumber},
+            {&Field::refundReference, refundReference},
+            {&Field::note, note}};
+}
+
+std::optional<std::string> OrderModel::sqlUpdateStatus(const int id, const Json::Value &json, Json::Value &errors) {
+    static const std::array statuses{OrderStatus::confirmed,
+                                     OrderStatus::crating,
+                                     OrderStatus::transit,
+                                     OrderStatus::delivered,
+                                     OrderStatus::refunded};
+
+    const auto &status = json[Field::status.getFieldName()];
+    if(!status.isString() || std::ranges::find(statuses, status.asString()) == statuses.end()) {
+        errors[Field::status.getFieldName()] = fmt::format("status must be one of: {}", fmt::join(statuses, ", "));
+        return std::nullopt;
+    }
+    std::string changes = fmt::format("status = '{}'", status.asString());
+
+    for(const auto *field: {&Field::trackingCarrier, &Field::trackingNumber, &Field::refundReference, &Field::note}) {
+        const auto name = field->getFieldName();
+        if(!json.isMember(name)) {
+            continue;
+        }
+        if(!json[name].isString()) {
+            errors[name] = fmt::format("{} must be text", name);
+            continue;
+        }
+        changes += fmt::format(", {} = '{}'", name, addExtraQuotes(json[name].asString()));
+    }
+    if(!errors.empty()) {
+        return std::nullopt;
+    }
+
+    return fmt::format(R"(UPDATE "order" SET {} WHERE "order".id = {} RETURNING json_build_object({}))",
+                       changes,
+                       id,
+                       OrderModel().fieldsJsonObject());
+}
+
+void OrderModel::applyFilters(QuerySet<OrderModel> &qs,
+                              QuerySet<OrderModel> &qsCount,
+                              const std::map<std::string, std::string, std::less<>> &params) {
+    auto equalities = params;
+    equalities.erase("status");
+    BaseModel::applyFilters(qs, qsCount, equalities);
+
+    const auto narrow = [&qs, &qsCount](const std::string &condition) {
+        qs.filter(WhereClause::condition(condition));
+        qsCount.filter(WhereClause::condition(condition));
+    };
+
+    if(const auto status = params.find("status"); status != params.end()) {
+        if(status->second == "to_fulfill") {
+            narrow(fmt::format(R"("order".status IN ('{}', '{}'))", OrderStatus::confirmed, OrderStatus::crating));
+        } else {
+            // Compared as text: a value that is not a status finds nothing.
+            narrow(fmt::format(R"("order".status::text = '{}')", addExtraQuotes(status->second)));
+        }
+    }
+
+    if(const auto query = params.find("q"); query != params.end() && !query->second.empty()) {
+        narrow(fmt::format(R"("order".number ILIKE '{0}' OR EXISTS (SELECT 1 FROM "user" AS buyer )"
+                           R"(WHERE buyer.id = "order".user_id AND (buyer.email ILIKE '{0}' )"
+                           R"(OR concat_ws(' ', buyer.first_name, buyer.last_name) ILIKE '{0}')))",
+                           likeContains(query->second)));
+    }
 }
 
 std::string
