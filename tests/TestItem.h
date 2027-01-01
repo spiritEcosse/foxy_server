@@ -12,7 +12,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
                            const std::string &orientation,
                            const std::string &availability) {
         for(const auto *const key:
-            {"medium", "dimensions", "sku", "edition", "artist_note", "scripture_quote", "image_alt", "meta_title"}) {
+            {"medium", "dimensions", "sku", "edition", "artist_note", "scripture_quote", "meta_title"}) {
             item[key] = fmt::format("{} {}", prefix, key);
         }
         item["year"] = year;
@@ -31,7 +31,6 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         item["availability"] = "available";
         item["artist_note"] = "Artist note 1";
         item["scripture_quote"] = "The Lord's verse 1";
-        item["image_alt"] = "Alt 1";
         item["meta_title"] = "Meta title 1";
     }
 
@@ -48,7 +47,6 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
                         "availability",
                         "artist_note",
                         "scripture_quote",
-                        "image_alt",
                         "meta_title",
                         "focus_keyword"};
         setDetails(expectedValues, "mock", 2025, "square", "sold");
@@ -93,6 +91,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         mediaEntry1["item_id"] = 1;
         mediaEntry1["sort"] = 1;
         mediaEntry1["src"] = "media1.png";
+        mediaEntry1["alt"] = "Alt 1";
         mediaEntry1["type"] = "image";
 
         Json::Value mediaEntry2;
@@ -101,6 +100,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         mediaEntry2["item_id"] = 1;
         mediaEntry2["sort"] = 3;
         mediaEntry2["src"] = "media3.mp4";
+        mediaEntry2["alt"] = "";
         mediaEntry2["type"] = "video";
 
         media.append(mediaEntry1);
@@ -121,6 +121,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         item["shipping_profile_id"] = 1;
         item["slug"] = "item1";
         item["src"] = "media1.png";
+        item["alt"] = "Alt 1";
         item["src_video"] = "media3.mp4";
         item["title"] = "Item1";
 
@@ -147,6 +148,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         mediaEntry1["id"] = 1;
         mediaEntry1["type"] = "image";
         mediaEntry1["src"] = "media1.png";
+        mediaEntry1["alt"] = "Alt 1";
         mediaEntry1["content_type"] = "image/png";
         mediaEntry1["sort"] = 1;
 
@@ -155,6 +157,7 @@ class ItemControllerTest : public BaseTestClass<ItemControllerTest, api::v1::Ite
         mediaEntry2["id"] = 3;
         mediaEntry2["sort"] = 3;
         mediaEntry2["src"] = "media3.mp4";
+        mediaEntry2["alt"] = "";
         mediaEntry2["type"] = "video";
 
         Json::Value media = Json::arrayValue;

@@ -106,7 +106,8 @@ namespace api::v1 {
         // picture of its first work; "src" is the picture of one work. An empty string means there is none.
         [[nodiscard]] static std::string coverUrl(bool enabledOnly);
         [[nodiscard]] static std::string itemsCount(bool enabledOnly);
-        [[nodiscard]] static std::string itemSrc();
+        // A column of the work's main picture, or an empty string when it has none.
+        [[nodiscard]] static std::string itemPicture(std::string_view column);
         [[nodiscard]] std::string sqlSelectWithItems(const BaseField *field, std::string &&value, bool enabledOnly);
     };
 }
