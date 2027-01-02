@@ -29,6 +29,15 @@ public:
         return read(fmt::format("/api/v1/user/admin/{}", id));
     }
 
+    // Through the database: no request can make the first owner.
+    static void makeOwner(const int id) {
+        sql(fmt::format(R"(UPDATE "user" SET role = 'owner' WHERE id = {})", id));
+    }
+
+    static int owners() {
+        return count(R"(SELECT count(*)::integer FROM "user" WHERE role = 'owner' AND is_admin)");
+    }
+
     static void sql(const std::string &statement) {
         std::promise<void> done;
         drogon::app().getLoop()->queueInLoop([&statement, &done]() {
@@ -116,6 +125,7 @@ TEST_F(UserAccountTest, RoleAndAdminFlagFollowEachOther) {
     auto flagged = person("flagged@example.com");
     flagged["is_admin"] = true;
     EXPECT_EQ(createUser(flagged)["role"].asString(), "admin");
+    makeOwner(1);
     auto owner = person("owner@example.com");
     owner["role"] = "owner";
     EXPECT_TRUE(createUser(owner)["is_admin"].asBool());
@@ -265,4 +275,97 @@ TEST_F(UserAccountTest, AdminSearchesByNameOrEmailAndFiltersStaff) {
     EXPECT_TRUE(users({{"q", "%"}}).empty());
     EXPECT_EQ(users({{"role", "staff"}}), std::set<int>({1, ada}));
     EXPECT_EQ(users({{"role", "customer"}}), std::set<int>({2}));
+}
+
+TEST_F(UserAccountTest, AnAdminCannotGrantOwnership) {
+    auto created = person("usurper@example.com");
+    created["role"] = "owner";
+    EXPECT_EQ(call(drogon::Post, "/api/v1/user/admin", created, admin)->getStatusCode(), drogon::k403Forbidden);
+
+    auto body = person("user2@example.com");
+    body["role"] = "owner";
+    EXPECT_EQ(updateUser(2, body), drogon::k403Forbidden);
+    body["is_admin"] = true;
+    EXPECT_EQ(updateUser(2, body), drogon::k403Forbidden);
+
+    auto own = person("user1@example.com");
+    own["role"] = "owner";
+    EXPECT_EQ(updateUser(1, own), drogon::k403Forbidden);
+
+    EXPECT_EQ(owners(), 0);
+    EXPECT_EQ(count(R"(SELECT count(*)::integer FROM "user")"), 2);
+    EXPECT_EQ(updateUser(999, body), drogon::k404NotFound);
+}
+
+TEST_F(UserAccountTest, AnAdminCannotRevokeOwnership) {
+    makeOwner(2);
+
+    for(const auto *const role: {"admin", "editor", "customer"}) {
+        auto body = person("user2@example.com");
+        body["role"] = role;
+        EXPECT_EQ(updateUser(2, body), drogon::k403Forbidden) << role;
+    }
+    auto flagged = person("user2@example.com");
+    flagged["is_admin"] = false;
+    EXPECT_EQ(updateUser(2, flagged), drogon::k403Forbidden) << "through the flag alone";
+    flagged["role"] = "owner";
+    EXPECT_EQ(updateUser(2, flagged), drogon::k403Forbidden) << "through the flag beside the unchanged role";
+
+    EXPECT_EQ(owners(), 1);
+    EXPECT_EQ(call(drogon::Delete, "/api/v1/user/admin/2", Json::nullValue, admin)->getStatusCode(),
+              drogon::k409Conflict);
+}
+
+TEST_F(UserAccountTest, AnAdminChangesTheRestOfAnOwnersAccount) {
+    makeOwner(2);
+    auto body = person("moved@example.com");
+    body["role"] = "owner";
+    body["is_admin"] = true;
+    body["status"] = "suspended";
+    body["notes"] = "Away";
+
+    ASSERT_EQ(updateUser(2, body), drogon::k200OK);
+
+    expectValues(user(2), body);
+}
+
+TEST_F(UserAccountTest, AnOwnerGrantsAndRevokesOwnership) {
+    makeOwner(1);
+
+    auto created = person("partner@example.com");
+    created["role"] = "owner";
+    const int partner = createUser(created)["id"].asInt();
+    EXPECT_EQ(owners(), 2);
+
+    auto body = person("user2@example.com");
+    body["role"] = "owner";
+    ASSERT_EQ(updateUser(2, body), drogon::k200OK);
+    EXPECT_EQ(owners(), 3);
+
+    body["role"] = "editor";
+    ASSERT_EQ(updateUser(2, body), drogon::k200OK);
+
+    body = person("partner@example.com");
+    body["is_admin"] = false;
+    ASSERT_EQ(updateUser(partner, body), drogon::k200OK);
+    EXPECT_EQ(user(partner)["role"].asString(), "customer");
+    EXPECT_EQ(owners(), 1);
+}
+
+TEST_F(UserAccountTest, TheLastOwnerKeepsTheRole) {
+    makeOwner(1);
+
+    auto body = person("user1@example.com");
+    body["role"] = "admin";
+    const auto resp = call(drogon::Put, "/api/v1/user/admin/1", body, admin);
+    ASSERT_EQ(resp->getStatusCode(), drogon::k409Conflict);
+    EXPECT_TRUE((*resp->getJsonObject()).isMember("error"));
+    body.removeMember("role");
+    body["is_admin"] = false;
+    EXPECT_EQ(updateUser(1, body), drogon::k409Conflict);
+    EXPECT_EQ(owners(), 1);
+
+    makeOwner(2);
+    EXPECT_EQ(updateUser(1, body), drogon::k200OK);
+    EXPECT_EQ(owners(), 1);
 }

@@ -126,7 +126,7 @@ namespace api::v1 {
         }
         sql.pop_back();
 
-        sql.append(fmt::format(" WHERE {} IN ({}) ", T::Field::id.getFullFieldName(), ids));
+        sql.append(fmt::format(" WHERE {} IN ({}){} ", T::Field::id.getFullFieldName(), ids, updateGuard()));
         sql.append(fmt::format(" RETURNING json_build_object({});", writtenJsonObject()));
         return sql;
     }

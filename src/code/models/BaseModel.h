@@ -59,6 +59,12 @@ namespace api::v1 {
         [[nodiscard]] static QuerySet<T> qsPage(int page, int limit);
         virtual void sqlUpdateSingle(const T &item, TransparentMap &uniqueColumns);
         [[nodiscard]] virtual std::string sqlUpdate(T &&item);
+
+        // A further condition of an update, starting with " AND ".
+        [[nodiscard]] virtual std::string updateGuard() const {
+            return {};
+        }
+
         [[nodiscard]] static std::string
         sqlSelectList(int page, int limit, const std::map<std::string, std::string, std::less<>> &params);
         [[nodiscard]] virtual std::string sqlSelectOne(const BaseField *field,

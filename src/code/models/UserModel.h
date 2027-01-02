@@ -55,6 +55,9 @@ namespace api::v1 {
         std::string notes;
         bool notifyOrders = true;
         bool notifyDrops = true;
+        // Set on the model that builds an update for somebody who is not an owner: the database then refuses to let
+        // that update grant or revoke the owner role.
+        bool keepOwnerRole = false;
 
         explicit UserModel(const Json::Value &json) : BaseModel(json) {
             email = json[Field::email.getFieldName()].asString();
@@ -87,6 +90,7 @@ namespace api::v1 {
         }
 
         [[nodiscard]] SetMapFieldTypes getObjectValues() const;
+        [[nodiscard]] std::string updateGuard() const override;
         // The notes are for the admin, so this leaves them out.
         [[nodiscard]] std::string fieldsJsonObject() override;
         [[nodiscard]] std::string writtenJsonObject() override;

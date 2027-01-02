@@ -26,6 +26,11 @@ BaseModel<UserModel>::SetMapFieldTypes UserModel::getObjectValues() const {
             {&Field::notifyDrops, notifyDrops}};
 }
 
+std::string UserModel::updateGuard() const {
+    // The setting lasts until the end of the statement's transaction.
+    return keepOwnerRole ? " AND set_config('foxy.keep_owner_role', 'on', true) = 'on'" : "";
+}
+
 std::string UserModel::fieldsJsonObject() {
     return jsonObjectOf(allSetFieldsExcept(Field::notes));
 }
