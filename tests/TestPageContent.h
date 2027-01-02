@@ -179,3 +179,33 @@ TEST_F(PageContentTest, UpdateKeepsWhatItDoesNotMentionAndClearsWhatItEmpties) {
     EXPECT_FALSE(page["in_footer"].asBool());
     EXPECT_EQ(page["intro"].asString(), "How a painting travels");
 }
+
+// A missing value is written as SQL NULL; the same letters sent as text are a value like any other (#219).
+TEST_F(PageContentTest, TheTextNullIsCreatedAsText) {
+    auto body = minimalPage("content-null-created");
+    body["canonical_url"] = "Null";
+    const auto path = fmt::format("/api/v1/page/admin/{}", createPage(body)["id"].asInt());
+    const auto nullable = read(path);
+    ASSERT_TRUE(nullable["canonical_url"].isString()) << nullable.toStyledString();
+    EXPECT_EQ(nullable["canonical_url"].asString(), "Null");
+
+    body = minimalPage("content-null-title");
+    body["title"] = "Null";
+    EXPECT_EQ(createPage(body)["title"].asString(), "Null");
+}
+
+TEST_F(PageContentTest, TheTextNullIsUpdatedAsText) {
+    const auto *const slug = "content-null-updated";
+    const auto path = fmt::format("/api/v1/page/admin/{}", createPage(minimalPage(slug))["id"].asInt());
+
+    auto update = minimalPage(slug);
+    update["canonical_url"] = "Null";
+    ASSERT_EQ(call(drogon::Put, path, update, admin)->getStatusCode(), drogon::k200OK);
+    const auto page = read(path);
+    ASSERT_TRUE(page["canonical_url"].isString()) << page.toStyledString();
+    EXPECT_EQ(page["canonical_url"].asString(), "Null");
+
+    update["title"] = "Null";
+    ASSERT_EQ(call(drogon::Put, path, update, admin)->getStatusCode(), drogon::k200OK);
+    EXPECT_EQ(read(path)["title"].asString(), "Null");
+}
