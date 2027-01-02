@@ -33,22 +33,22 @@ namespace api::v1 {
         if constexpr(std::is_same_v<Type, std::nullopt_t>) {
             return "Null";
         } else if constexpr(std::is_same_v<Type, std::chrono::system_clock::time_point>) {
-            return timePointToString(arg);
+            return fmt::format("'{}'", timePointToString(arg));
         } else if constexpr(std::is_same_v<Type, std::string>) {
-            return addExtraQuotes(arg);
+            return fmt::format("'{}'", addExtraQuotes(arg));
         } else if constexpr(std::is_same_v<Type, int>) {
-            return std::to_string(arg);
+            return fmt::format("'{}'", arg);
         } else if constexpr(std::is_same_v<Type, bool>) {
-            return arg ? "true" : "false";
+            return arg ? "'true'" : "'false'";
         } else if constexpr(std::is_same_v<Type, std::vector<std::string>>) {
-            return "{" +
+            return "'{" +
                    (arg | std::views::transform([](const auto &str) {
                         return addExtraQuotes(str);
                     }) |
                     std::views::join_with(',') | std::ranges::to<std::string>()) +
-                   "}";
+                   "}'";
         } else {
-            return std::string(arg);
+            return fmt::format("'{}'", std::string(arg));
         }
     }
 
@@ -58,11 +58,7 @@ namespace api::v1 {
         for(const auto &[key, value]: item.getObjectValues()) {
             std::visit(
                 [&sql, this](const auto &arg) {
-                    if(const std::string data = variantToSqlString(arg); data != "Null") {
-                        sql.append("'").append(data).append("',");
-                    } else {
-                        sql.append(data).append(",");
-                    }
+                    sql.append(variantToSqlString(arg)).append(",");
                 },
                 value);
         }
@@ -78,13 +74,10 @@ namespace api::v1 {
                 continue;
             std::visit(
                 [&item, &uniqueColumns, &key, this](const auto &arg) {
-                    if(const std::string data = variantToSqlString(arg); data != "Null") {
-                        uniqueColumns[key->getFieldName()].append(
-                            fmt::format(R"( WHEN {} = {} THEN '{}' )", T::Field::id.getFullFieldName(), item.id, data));
-                    } else {
-                        uniqueColumns[key->getFieldName()].append(
-                            fmt::format(R"( WHEN {} = {} THEN {} )", T::Field::id.getFullFieldName(), item.id, data));
-                    }
+                    uniqueColumns[key->getFieldName()].append(fmt::format(R"( WHEN {} = {} THEN {} )",
+                                                                          T::Field::id.getFullFieldName(),
+                                                                          item.id,
+                                                                          variantToSqlString(arg)));
                 },
                 value);
         }

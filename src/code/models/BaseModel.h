@@ -51,6 +51,7 @@ namespace api::v1 {
         using SetMapFieldTypes = std::vector<std::pair<const BaseField *, ValueVariant>>;
         [[nodiscard]] virtual std::string sqlInsertMultiple(const std::vector<T> &items);
         [[nodiscard]] virtual std::string sqlInsertSingle(const T &item);
+        // The value as it stands in a statement: quoted, or the keyword Null when there is none.
         [[nodiscard]] std::string variantToSqlString(const auto &arg);
         [[nodiscard]] virtual std::string sqlInsert(const T &item);
         [[nodiscard]] virtual std::string sqlUpdateMultiple(const std::vector<T> &items);
