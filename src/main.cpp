@@ -1,5 +1,6 @@
 #include "drogon/drogon.h"
 #include "utils/config.h"
+#include "utils/db/SchemaCheck.h"
 #include "utils/testAuth.h"
 #include "code/cors.h"
 #if defined(SENTRY_DSN)
@@ -67,6 +68,7 @@ namespace {
     void setupDb() {
         const auto pgDb = api::v1::getEnv("PG_DB", "foxy");
         const auto pgUser = api::v1::getEnv("PG_USER", "foxy");
+        api::v1::requireSchema(api::v1::getPgHost(), pgDb, pgUser);
         app().createDbClient("postgresql", api::v1::getPgHost(), 5432, pgDb, pgUser, "", 1, "", "default", true);
     }
 
