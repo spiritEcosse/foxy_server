@@ -7,6 +7,7 @@ description: Launch and smoke-test the foxy_server C++ API server locally
 ## Prerequisites
 
 - PostgreSQL running with DB `foxy`, user `foxy`, on libpq's default unix socket (otherwise set `PGHOST`)
+- Migrations applied: `atlas migrate apply --env local`. On a database without the schema the server does not start
 - direnv set up and the variables in `~/.config/foxy_server/env`: `scripts/setup-direnv.sh`
 - Debug binary built: `cmake --preset ninja-debug && cmake --build --preset ninja-debug`
 

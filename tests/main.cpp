@@ -31,6 +31,7 @@
 #include "TestIdsFilter.h"
 #include "TestConfig.h"
 #include "TestFakeAuth.h"
+#include "TestSchemaCheck.h"
 #include "utils/config.h"
 #include "cors.h"
 
