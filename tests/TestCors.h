@@ -2,6 +2,7 @@
 
 #include "drogon/drogon.h"
 #include "drogon/HttpClient.h"
+#include "trantor/net/EventLoopThread.h"
 #include "BaseTestClass.h"
 #include "utils/config.h"
 #include <gtest/gtest.h>
@@ -39,6 +40,8 @@ public:
             },
             kRequestTimeout.count());
 
+        // Drogon's timeout above runs on the client's loop, so it cannot help when that loop is stuck.
+        ASSERT_EQ(future.wait_for(replyTimeout), std::future_status::ready) << "Drogon never called back";
         const auto [result, resp] = future.get();
 
         ASSERT_EQ(result, drogon::ReqResult::Ok);
@@ -55,6 +58,8 @@ public:
     }
 
     static constexpr std::chrono::seconds kRequestTimeout{10};
+    // Longer than Drogon's own timeout, which reports more, and shorter than the one ctest gives a test.
+    std::chrono::seconds replyTimeout{15};
     std::string foxyClient;
     drogon::HttpClientPtr client;
 };
@@ -80,6 +85,28 @@ TEST_F(CorsTest, UnreachableServerFailsInsteadOfHanging) {
             &failures};
         sendAndCheck(drogon::Post, foxyClient, drogon::k404NotFound, true);
     }
+    ASSERT_EQ(failures.size(), 1);
+    EXPECT_TRUE(failures.GetTestPartResult(0).fatally_failed());
+}
+
+TEST_F(CorsTest, ReplyThatNeverComesFailsInsteadOfHanging) {
+    // A loop that is never run: Drogon cannot call back, not even with its own timeout.
+    trantor::EventLoopThread stoppedLoop;
+    client = drogon::HttpClient::newHttpClient(testServerUrl(), stoppedLoop.getLoop());
+    replyTimeout = std::chrono::seconds{1};
+    testing::TestPartResultArray failures;
+    {
+        testing::ScopedFakeTestPartResultReporter reporter{
+            testing::ScopedFakeTestPartResultReporter::INTERCEPT_ALL_THREADS,
+            &failures};
+        sendAndCheck(drogon::Post, foxyClient, drogon::k404NotFound, true);
+    }
+    // Let the abandoned request finish, as one cut off half way never frees its client. Replies come in order, so the
+    // first request is over once the second is answered.
+    stoppedLoop.run();
+    const auto [result, resp] = client->sendRequest(drogon::HttpRequest::newHttpRequest(), kRequestTimeout.count());
+    EXPECT_EQ(result, drogon::ReqResult::Ok);
+    client.reset();
     ASSERT_EQ(failures.size(), 1);
     EXPECT_TRUE(failures.GetTestPartResult(0).fatally_failed());
 }

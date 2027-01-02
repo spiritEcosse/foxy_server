@@ -32,6 +32,7 @@
 #include "TestConfig.h"
 #include "TestFakeAuth.h"
 #include "TestDatabaseGuard.h"
+#include "TestSchemaCheck.h"
 #include "utils/config.h"
 #include "cors.h"
 

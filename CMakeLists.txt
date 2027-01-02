@@ -56,7 +56,10 @@ target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
 include_directories(${CMAKE_SOURCE_DIR}/src/code)
 
 # Link dependencies
-target_link_libraries(${PROJECT_NAME} PRIVATE drogon cpr fmt::fmt ${ZLIB_LIBRARY} ${UNISTRING_LIBRARY})
+# main() asks libpq for the schema before the server starts.
+find_package(PostgreSQL REQUIRED)
+target_link_libraries(${PROJECT_NAME} PRIVATE drogon cpr fmt::fmt PostgreSQL::PostgreSQL ${ZLIB_LIBRARY}
+                                              ${UNISTRING_LIBRARY})
 
 # Post-target: sentry (conditional), formatting, sanitizers, tests
 include(cmake/sentry.cmake)
